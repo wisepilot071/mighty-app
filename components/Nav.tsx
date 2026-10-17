@@ -55,7 +55,7 @@ function SideLink({ item, pathname }: { item: Item; pathname: string }) {
       aria-current={active ? "page" : undefined}
       className={clsx(
         "group relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-small font-medium transition-colors duration-150",
-        active ? "bg-[var(--rail-pill)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-white/5 hover:text-white"
+        active ? "book-texture-soft bg-[var(--rail-pill)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-white/5 hover:text-white"
       )}
     >
       <span

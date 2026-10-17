@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { LibraryScene, type SceneKind } from "./scene/LibraryScene";
 import { Loader2, type LucideIcon } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
@@ -16,7 +17,7 @@ const BUTTON_BASE =
   "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,border-color,filter,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:-translate-y-px hover:brightness-110",
+  primary: "book-texture bg-accent text-on-accent shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:-translate-y-px hover:brightness-110",
   secondary: "border border-border-strong bg-surface text-fg hover:bg-sunken",
   ghost: "text-fg-2 hover:bg-sunken hover:text-fg",
   danger: "border border-danger/30 text-danger hover:bg-danger/10",
@@ -171,12 +172,25 @@ export function ProgressBar({
 }
 
 /* ── Headers ────────────────────────────────────────────── */
-export function PageHeader({ title, description, actions, emoji }: { title: string; description?: ReactNode; actions?: ReactNode; emoji?: string }) {
+const SCENE_BY_TITLE: Record<string, SceneKind> = {
+  Subjects: "shelves",
+  Memory: "shelves",
+  Plan: "desk",
+  Tasks: "desk",
+  Calendar: "window",
+  Duo: "lounge",
+  Growth: "reading",
+  Settings: "lounge",
+};
+
+/** Page title on a library-scene banner. The scene follows the time of day (set by the app layout). */
+export function PageHeader({ title, description, actions, emoji, scene }: { title: string; description?: ReactNode; actions?: ReactNode; emoji?: string; scene?: SceneKind }) {
   return (
-    <header className="animate-tile mb-6 flex items-start justify-between gap-3">
+    <header className="scene-banner animate-tile mb-6 flex min-h-32 items-center justify-between gap-3 px-5 py-6 text-[var(--scene-ink)] md:min-h-36 md:px-8">
+      <LibraryScene kind={scene ?? SCENE_BY_TITLE[title] ?? "reading"} className="scene-art" />
       <div className="min-w-0">
-        <h1 className="text-display text-fg">{title}{emoji && <span className="animate-bob ml-2 inline-block" aria-hidden>{emoji}</span>}</h1>
-        {description && <p className="mt-1.5 text-small text-fg-2">{description}</p>}
+        <h1 className="text-display">{title}{emoji && <span className="animate-bob ml-2 inline-block" aria-hidden>{emoji}</span>}</h1>
+        {description && <p className="mt-1.5 max-w-md text-small opacity-80">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

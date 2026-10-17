@@ -1,12 +1,13 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+const MODEL = GEMINI_MODEL;
 
 export function isGeminiConfigured(): boolean {
   return !!process.env.GEMINI_API_KEY;
 }
 
-function getClient(): GoogleGenAI {
+export function getClient(): GoogleGenAI {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY is not set");
   }

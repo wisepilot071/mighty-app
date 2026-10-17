@@ -4,6 +4,18 @@ import { Nav } from "@/components/Nav";
 import { UserSwitcher } from "@/components/UserSwitcher";
 import { Brand } from "@/components/Brand";
 import { IS_DEMO } from "@/lib/db";
+import { getUrgentDeadlineCount } from "@/lib/data";
+import { addDaysISO, todayISO } from "@/lib/time";
+import { ChatDock } from "@/components/chat/ChatDock";
+
+/** Time of day in India (IST), which picks the library scene palette. */
+function daypart(): "dawn" | "day" | "dusk" | "night" {
+  const h = new Date(Date.now() + 5.5 * 3600_000).getUTCHours();
+  if (h >= 5 && h < 8) return "dawn";
+  if (h >= 8 && h < 17) return "day";
+  if (h >= 17 && h < 20) return "dusk";
+  return "night";
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -12,8 +24,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   const users = (await getAllUsers()).map((u) => ({ slug: u.slug, name: u.name, avatar: u.avatar }));
 
+  const urgent = await getUrgentDeadlineCount(user.id, addDaysISO(todayISO(), 1));
+
   return (
-    <div className="app-backdrop min-h-screen md:pl-60">
+    <div className="app-backdrop min-h-screen md:pl-60" data-daypart={daypart()} data-rain={urgent > 0 ? "1" : "0"}>
       {IS_DEMO && (
         <div role="note" className="bg-[var(--tile-yellow)] px-4 py-1.5 text-center text-caption font-medium text-[var(--tile-fg)] md:ml-0">
           Demo mode: sample data that resets. Mesa sync and Telegram alerts are switched off.
@@ -25,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <UserSwitcher users={users} currentSlug={user.slug} compact />
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-14 md:pt-10">{children}</main>
+      <ChatDock key={user.slug} slug={user.slug} name={user.name} avatar={user.avatar} demo={IS_DEMO} />
     </div>
   );
 }

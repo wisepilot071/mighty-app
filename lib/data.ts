@@ -175,3 +175,18 @@ export async function getLastSession(userId: string) {
 }
 
 export { ne };
+
+/** Open tasks due today or tomorrow (or already overdue). Drives the "rainy window" in the library scene. */
+export async function getUrgentDeadlineCount(userId: string, tomorrowISO: string): Promise<number> {
+  const rows = await db
+    .select({ id: schema.tasks.id })
+    .from(schema.tasks)
+    .where(
+      and(
+        eq(schema.tasks.userId, userId),
+        or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")),
+        lte(schema.tasks.deadline, tomorrowISO)
+      )
+    );
+  return rows.length;
+}

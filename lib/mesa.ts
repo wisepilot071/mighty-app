@@ -36,6 +36,7 @@ export async function mesaCall<T = unknown>(tool: string, args: Record<string, u
 
 export interface MesaSnapshot {
   syncedAt: string;
+  profile?: { name: string; enrollmentNo: string; program: string; batch: string } | null;
   courses: { title: string; term: string; instructor: string | null; instructorLinkedIn: string | null }[];
   attendance: { course: string; term: string; attended: number; total: number; percentage: number }[];
   grades: { assignment: string; course: string; marks: number; maxMarks: number | null; feedback: string | null }[];
@@ -43,6 +44,12 @@ export interface MesaSnapshot {
   unsubmitted: { title: string; course: string | null; dueAt: string | null; allowLate: boolean; cutoffAt: string | null }[];
 }
 
+export interface MesaMe {
+  name: string;
+  enrollmentNo: string;
+  program: string;
+  batch: string;
+}
 export interface MesaSchedule {
   events: { title: string; type: string; cancelled: boolean; start: string; end: string; room: string | null }[];
 }

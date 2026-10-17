@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "./db";
-import { mesaCall, type MesaSnapshot, type MesaSchedule, type MesaAssignments, type MesaAttendance, type MesaGrades, type MesaCourses, type MesaAnnouncements } from "./mesa";
+import { mesaCall, type MesaSnapshot, type MesaSchedule, type MesaAssignments, type MesaAttendance, type MesaGrades, type MesaCourses, type MesaAnnouncements, type MesaMe } from "./mesa";
 import { kvSet } from "./kv";
 
 const IST_MS = 5.5 * 3600e3;
@@ -28,7 +28,8 @@ export async function syncMesa(userId: string) {
   const to = new Date(now.getTime() + 21 * 86400e3);
   const iso = (d: Date) => `${istDate(d)}T00:00:00+05:30`;
 
-  const [schedule, assignments, attendance, grades, courses, ann] = await Promise.all([
+  const [me, schedule, assignments, attendance, grades, courses, ann] = await Promise.all([
+    mesaCall<MesaMe>("get_me"),
     mesaCall<MesaSchedule>("get_schedule", { from: iso(now), to: iso(to) }),
     mesaCall<MesaAssignments>("list_assignments", { status: "all" }),
     mesaCall<MesaAttendance>("get_attendance_summary"),
@@ -104,6 +105,7 @@ export async function syncMesa(userId: string) {
 
   const snapshot: MesaSnapshot = {
     syncedAt: now.toISOString(),
+    profile: me ? { name: me.name, enrollmentNo: me.enrollmentNo, program: me.program, batch: me.batch } : null,
     courses: (courses.courses ?? []).map((c) => ({ title: c.title, term: c.term, instructor: c.instructor, instructorLinkedIn: c.instructorLinkedIn })),
     attendance: attendance.courses ?? [],
     grades: (grades.assignmentMarks ?? []).map((g) => ({
