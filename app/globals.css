@@ -1,0 +1,377 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────
+   Design tokens
+   One signal colour (mint) on a warm-paper / deep-ink neutral
+   scale. Everything else is neutral; semantic colours only
+   appear when they carry meaning.
+   ─────────────────────────────────────────────────────────── */
+:root {
+  --bg: #f3f2ed;
+  --surface: #ffffff;
+  --sunken: #ebeae4;
+  --elevated: #ffffff;
+  --border: #e2e0d8;
+  --border-strong: #cdcac0;
+
+  --fg: #15171a;
+  --fg-2: #4a505a;
+  --fg-3: #6b717d;
+
+  --accent: #0a8560;
+  --accent-soft: #e1f3ec;
+  --on-accent: #ffffff;
+
+  --success: #0a8560;
+  --warning: #a8670c;
+  --danger: #c0352b;
+  --info: #245fa8;
+
+  --shadow-1: 0 1px 2px rgb(21 23 26 / 0.05);
+  --shadow-2: 0 8px 24px rgb(21 23 26 / 0.08), 0 1px 2px rgb(21 23 26 / 0.06);
+
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-tile: 26px;
+  --radius-sheet: 26px;
+
+  /* playful pastel tiles */
+  --tile-mint: #cfe5e1;
+  --tile-pink: #ffd5e8;
+  --tile-yellow: #ffe6a8;
+  --tile-lilac: #dccff0;
+  --tile-peach: #ffd8c4;
+  --tile-fg: #1a2230;
+  --tile-fg-2: #4a5568;
+
+  /* dark rail */
+  --rail: #0f1420;
+  --rail-fg: #aab3c5;
+  --rail-fg-active: #ffffff;
+  --rail-pill: rgb(255 255 255 / 0.1);
+
+  --hero-from: #ff8a5b;
+  --hero-to: #f0568f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0d10;
+    --surface: #12151a;
+    --sunken: #0e1013;
+    --elevated: #181c22;
+    --border: #232830;
+    --border-strong: #323843;
+
+    --fg: #eceef2;
+    --fg-2: #aeb4bf;
+    --fg-3: #7f8693;
+
+    --accent: #4fd8a8;
+    --accent-soft: #11261f;
+    --on-accent: #04231a;
+
+    --success: #4fd8a8;
+    --warning: #f2b84b;
+    --danger: #ff7d73;
+    --info: #7ab2ff;
+
+    --shadow-1: none;
+    --shadow-2: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px var(--border);
+
+    --tile-mint: #1d3431;
+    --tile-pink: #3b2434;
+    --tile-yellow: #3b3320;
+    --tile-lilac: #2d2742;
+    --tile-peach: #3c2a22;
+    --tile-fg: #f2f4f7;
+    --tile-fg-2: #b4bccb;
+    --rail: #080b12;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-elevated: var(--elevated);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  /* legacy aliases so nothing unstyled slips through during migration */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-surface-muted: var(--sunken);
+  --color-muted: var(--fg-3);
+  --color-good: var(--success);
+  --color-warn: var(--warning);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-tile: var(--radius-tile);
+  --radius-sheet: var(--radius-sheet);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+}
+
+/* ── Type scale ─────────────────────────────────────────── */
+@utility text-display {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+@utility text-h1 {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+@utility text-h2 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+@utility text-h3 {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+@utility text-body {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+@utility text-small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+@utility text-caption {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+@utility text-meta {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Base ───────────────────────────────────────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+* {
+  border-color: var(--border);
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+input,
+select,
+textarea {
+  color-scheme: light dark;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+  border: 2px solid var(--bg);
+}
+
+/* a faint signal glow behind the top of every page — depth without noise */
+.app-backdrop {
+  background:
+    radial-gradient(60rem 22rem at 50% -8rem, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    var(--bg);
+}
+
+/* ── Motion ─────────────────────────────────────────────── */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.animate-enter { animation: enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-pop { animation: pop-in 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-sheet { animation: sheet-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-spin-fast { animation: spin 0.7s linear infinite; }
+
+/* ── Playful motion ─────────────────────────────────────── */
+@keyframes wave {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(16deg); }
+  20%, 40% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+@keyframes hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(0) scale(1.12, 0.86); }
+  55% { transform: translateY(-14px) scale(0.94, 1.1); }
+  80% { transform: translateY(0) scale(1.08, 0.92); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes tile-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+  60% { opacity: 1; transform: translateY(-3px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes grow-up {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes flicker {
+  0%, 100% { transform: scale(1) rotate(-3deg); filter: brightness(1); }
+  30% { transform: scale(1.12) rotate(3deg); filter: brightness(1.15); }
+  60% { transform: scale(0.97) rotate(-2deg); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes shimmer-sweep {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+.animate-breathe { animation: breathe 4s ease-in-out infinite; }
+
+.animate-wave { animation: wave 2.4s ease-in-out 0.4s 2; transform-origin: 70% 80%; display: inline-block; }
+.animate-bob { animation: bob 3.6s ease-in-out infinite; }
+.animate-hop { animation: hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.animate-tile { animation: tile-in 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) both; animation-delay: var(--d, 0ms); }
+.animate-flicker { animation: flicker 1.4s ease-in-out infinite; display: inline-block; }
+.animate-float { animation: float-y 5s ease-in-out infinite; }
+.bar-grow { transform-origin: bottom; animation: grow-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; animation-delay: var(--d, 0ms); }
+
+/* pastel tiles — text colour is fixed per tile so contrast never depends on the page theme */
+.tile { color: var(--tile-fg); border-radius: var(--radius-tile); }
+.tile-mint { background: var(--tile-mint); }
+.tile-pink { background: var(--tile-pink); }
+.tile-yellow { background: var(--tile-yellow); }
+.tile-lilac { background: var(--tile-lilac); }
+.tile-peach { background: var(--tile-peach); }
+.tile-hero { background: linear-gradient(135deg, var(--hero-from), var(--hero-to)); color: #fff; border-radius: var(--radius-tile); }
+.tile-ink { background: #121a2b; color: #f2f4f7; border-radius: var(--radius-tile); }
+.tile-lift { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.3), box-shadow 0.25s; }
+.tile-lift:hover { transform: translateY(-4px) rotate(-0.4deg); box-shadow: 0 14px 28px rgb(20 30 50 / 0.12); }
+.tile-lift:active { transform: translateY(-1px) scale(0.99); }
+
+/* the little round arrow button on tiles */
+.arrow-btn { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.4), background-color 0.2s; }
+.group:hover .arrow-btn, .arrow-btn:hover { transform: rotate(45deg) scale(1.08); }
+
+/* ── Onboarding & theatre ───────────────────────────────── */
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.25); } }
+@keyframes blob-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(48px, -36px, 0) scale(1.14); }
+  100% { transform: translate3d(-28px, 34px, 0) scale(0.94); }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(46px) scale(0.78); } to { opacity: 1; transform: none; } }
+@keyframes letter-in { from { opacity: 0; transform: translateY(70%) rotate(10deg) scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes ring-pulse { 0% { transform: scale(0.7); opacity: 0.55; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes step-forward { from { opacity: 0; transform: translateX(56px) scale(0.97); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes step-back { from { opacity: 0; transform: translateX(-56px) scale(0.97); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fly-in {
+  0% { opacity: 0; transform: translate(var(--fx, 0px), var(--fy, 80px)) rotate(var(--fr, 12deg)) scale(0.5); }
+  65% { opacity: 1; transform: translate(0, -6px) rotate(calc(var(--fr, 12deg) * -0.2)) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes launch-reveal { from { clip-path: circle(0% at var(--lx, 50%) var(--ly, 75%)); } to { clip-path: circle(150% at var(--lx, 50%) var(--ly, 75%)); } }
+@keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes glow-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(79 216 168 / 0.45); } 70% { box-shadow: 0 0 0 18px rgb(79 216 168 / 0); } }
+@keyframes orbit { from { transform: rotate(0deg) translateX(var(--r, 92px)) rotate(0deg); } to { transform: rotate(360deg) translateX(var(--r, 92px)) rotate(-360deg); } }
+@keyframes cursor-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+.animate-twinkle { animation: twinkle var(--t, 3s) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.animate-blob { animation: blob-drift var(--t, 16s) ease-in-out infinite alternate; }
+.animate-rise { animation: rise-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; animation-delay: var(--d, 0ms); }
+.animate-letter { display: inline-block; animation: letter-in 0.7s cubic-bezier(0.2, 1.1, 0.3, 1.2) both; animation-delay: var(--d, 0ms); }
+.animate-ring-pulse { animation: ring-pulse 2.6s ease-out infinite; animation-delay: var(--d, 0s); }
+.animate-step-forward { animation: step-forward 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.animate-step-back { animation: step-back 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.animate-fly { animation: fly-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both; animation-delay: var(--d, 0ms); }
+.animate-launch { animation: launch-reveal 1s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.animate-wobble { animation: wobble 1.1s ease-in-out infinite; }
+.animate-glow { animation: glow-pulse 2s ease-out infinite; }
+.animate-orbit { animation: orbit var(--t, 9s) linear infinite; }
+.animate-caret { animation: cursor-blink 1s steps(1) infinite; }
+
+/* slider styling for the day track */
+.day-range { appearance: none; background: transparent; width: 100%; height: 2.25rem; cursor: grab; }
+.day-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 0.16); }
+.day-range::-moz-range-track { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 0.16); }
+.day-range::-webkit-slider-thumb { appearance: none; margin-top: -9px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid var(--thumb, #4fd8a8); box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); transition: transform 0.15s; }
+.day-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--thumb, #4fd8a8); box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); }
+.day-range:active::-webkit-slider-thumb { transform: scale(1.25); }
+.day-range:focus-visible { outline-offset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
