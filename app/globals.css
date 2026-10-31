@@ -445,7 +445,7 @@ textarea {
 
 /* a banner is the scene plus a veil so the title always stays readable */
 .scene-banner { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-sheet, 28px); }
-.scene-banner > .scene-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.scene-banner > .scene-art { position: absolute; left: 0; top: -28px; z-index: -2; width: 100%; height: calc(100% + 56px); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
 .scene-banner::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(90deg, var(--scene-veil) 0%, var(--scene-veil) 45%, transparent 92%);
@@ -483,4 +483,75 @@ textarea {
   background-repeat: repeat-x;
   background-position: left bottom;
   background-size: 96px 14px;
+}
+
+/* ── 2.5D depth + cursor lamp light ─────────────────────── */
+.scene-banner { --px: 0; --py: 0; --mx: 30%; --my: 50%; }
+.scene-l1, .scene-l2, .scene-l3 { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.scene-l1 { transform: translate(calc(var(--px) * -3px), calc(var(--py) * -1.5px)); }
+.scene-l2 { transform: translate(calc(var(--px) * -8px), calc(var(--py) * -3px)); }
+.scene-l3 { transform: translate(calc(var(--px) * -16px), calc(var(--py) * -6px)); }
+/* a warm pool of light that follows the pointer, only where a mouse exists */
+@media (hover: hover) and (pointer: fine) {
+    .scene-banner::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    background: radial-gradient(14rem 9rem at var(--mx) var(--my), color-mix(in srgb, var(--scene-glow) 60%, transparent), transparent 70%);
+    mix-blend-mode: soft-light; transition: opacity 0.4s;
+  }
+  .scene-banner:hover::before { opacity: 1; }
+}
+/* one lightning flash when the page opens on a day with a deadline close: a moment of emphasis, not a loop */
+[data-flash="1"] .scene-banner .scene-art { animation: scene-lightning 0.9s 1 both; }
+@keyframes scene-lightning { 0%, 100% { filter: none; } 8% { filter: brightness(1.45) saturate(0.8); } 16% { filter: brightness(1.02); } 24% { filter: brightness(1.3); } 40% { filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-l1, .scene-l2, .scene-l3 { transform: none !important; transition: none; }
+  [data-flash="1"] .scene-banner .scene-art { animation: none; }
+}
+
+/* ── Light, interaction, weather ────────────────────────── */
+:root, [data-daypart] { --scene-ray: #fff1b8; }
+[data-daypart="dawn"] { --scene-ray: #ffd7a8; }
+[data-daypart="dusk"] { --scene-ray: #ffb27a; }
+[data-daypart="night"] { --scene-ray: #9db4ff; }
+
+.scene-ray { animation: scene-ray 9s ease-in-out infinite alternate; }
+@keyframes scene-ray { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* books lean out of the shelf when pointed at */
+.scene-book { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); cursor: default; }
+.scene-book:hover { transform: translateY(-9px) rotate(-3.5deg); }
+
+/* a press sends a ring of lamp light across the banner */
+.scene-ripple { position: absolute; z-index: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 9999px; border: 2px solid var(--scene-glow); pointer-events: none; animation: scene-ripple 0.85s ease-out forwards; }
+@keyframes scene-ripple { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(22); opacity: 0; } }
+
+/* banner art drifts slower than the page as it scrolls away (browsers without scroll timelines keep it still) */
+@supports (animation-timeline: view()) {
+  .scene-banner > .scene-art { animation: scene-scroll linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  @keyframes scene-scroll { from { translate: 0 0; } to { translate: 0 26px; } }
+}
+
+/* drifting mist at the foot of every page, tinted by the time of day */
+.app-backdrop { isolation: isolate; }
+.app-backdrop::before {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 16rem; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42rem 8rem at 18% 105%, color-mix(in srgb, var(--scene-ray) 22%, transparent), transparent 70%),
+    radial-gradient(36rem 7rem at 82% 110%, color-mix(in srgb, var(--scene-ray) 16%, transparent), transparent 70%);
+  animation: scene-fog 30s ease-in-out infinite alternate;
+}
+@keyframes scene-fog { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+
+/* a light sheen that follows the pointer across a tile */
+.tile::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(11rem 9rem at var(--tmx, 50%) var(--tmy, 0%), rgba(255, 255, 255, 0.38), transparent 70%);
+  transition: opacity 0.3s;
+}
+@media (hover: hover) and (pointer: fine) { .tile:hover::after { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-ray, .app-backdrop::before { animation: none; }
+  .scene-book, .scene-book:hover { transform: none; transition: none; }
+  .scene-banner > .scene-art { animation: none; }
 }

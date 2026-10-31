@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, isNull, or, ne, desc, asc } from "drizzle-orm";
+import { and, eq, gte, lte, isNull, or, ne, desc, asc, inArray } from "drizzle-orm";
 import { db, schema } from "./db";
 import type { CandidateTask } from "./scheduler";
 import { todayISO } from "./time";
@@ -55,9 +55,52 @@ export async function getUnconfirmedEvents(userId: string) {
     .orderBy(asc(schema.calendarEvents.date), asc(schema.calendarEvents.startTime));
 }
 
+/**
+ * Focus subjects (P0) get a practice task every day and subjects that need extra work (P1) every other day,
+ * taken from the subject's own recurring requirements, so the planner always has something to put first.
+ * Skipped when the subject already has open work, and never created twice for the same day.
+ */
+const FOCUS_MINUTES = { P0: 45, P1: 30 } as const;
+
+export function ensureFocusTasks(userId: string, dateISO: string) {
+  const dayNumber = Math.floor(new Date(`${dateISO}T00:00:00Z`).getTime() / 86400e3);
+  const focus = db
+    .select()
+    .from(schema.subjects)
+    .where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false), inArray(schema.subjects.priority, ["P0", "P1"])))
+    .all();
+  for (const s of focus) {
+    const routines = s.recurringRequirements ?? [];
+    if (routines.length === 0) continue;
+    if (s.priority === "P1" && dayNumber % 2 !== 0) continue;
+    const marker = `focus:${s.id}:${dateISO}`;
+    const already = db.select({ id: schema.tasks.id }).from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.description, marker))).get();
+    if (already) continue;
+    const open = db
+      .select({ id: schema.tasks.id })
+      .from(schema.tasks)
+      .where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.subjectId, s.id), or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS"))))
+      .get();
+    if (open) continue;
+    db.insert(schema.tasks)
+      .values({
+        userId,
+        subjectId: s.id,
+        title: routines[dayNumber % routines.length],
+        description: marker,
+        taskType: s.name === "Power of Communication" ? "SPEAKING" : "PRACTICE",
+        priority: "P2",
+        estimatedMinutes: FOCUS_MINUTES[s.priority as "P0" | "P1"],
+        source: "FOCUS",
+      })
+      .run();
+  }
+}
+
 /** Tasks eligible for today's plan: overdue/due-today/no-deadline not-started or in-progress tasks,
  *  plus tasks already accepted onto today's schedule. */
 export async function getCandidateTasksForDate(userId: string, dateISO: string): Promise<CandidateTask[]> {
+  ensureFocusTasks(userId, dateISO);
   const rows = await db
     .select({
       id: schema.tasks.id,
@@ -72,6 +115,7 @@ export async function getCandidateTasksForDate(userId: string, dateISO: string):
       subjectId: schema.subjects.id,
       subjectName: schema.subjects.name,
       subjectColor: schema.subjects.color,
+      subjectPriority: schema.subjects.priority,
       topicConfidence: schema.topics.confidence,
     })
     .from(schema.tasks)
@@ -106,6 +150,7 @@ export async function getCandidateTasksForDate(userId: string, dateISO: string):
       subjectId: r.subjectId,
       subjectName: r.subjectName,
       subjectColor: r.subjectColor,
+      subjectPriority: (r.subjectPriority as Priority | null) ?? null,
       taskType: r.taskType,
       priority: r.priority as Priority,
       estimatedMinutes: r.estimatedMinutes,

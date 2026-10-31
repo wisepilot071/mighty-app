@@ -43,6 +43,12 @@ const SHORT: Record<string, string> = {
   "Power of Communication": "Comms",
   "The Art of Selling": "Selling",
   Entrepreneurship: "Entre.",
+  "Operations & Supply Chain": "Ops",
+  "First Principles Lab": "FPL",
+  "B2B Sales": "B2B",
+  "Business Metrics & Mindset": "Metrics",
+  Economics: "Econ",
+  Growth: "Growth",
 };
 
 const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];

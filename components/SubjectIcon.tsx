@@ -1,4 +1,4 @@
-import { Brain, Briefcase, Shuffle, Banknote, Database, Mic, Handshake, Rocket, Book, type LucideProps } from "lucide-react";
+import { Brain, Briefcase, Shuffle, Banknote, Database, Mic, Handshake, Rocket, Book, Truck, Lightbulb, Gauge, Landmark, TrendingUp, type LucideProps } from "lucide-react";
 
 const ICONS: Record<string, typeof Brain> = {
   brain: Brain,
@@ -10,6 +10,11 @@ const ICONS: Record<string, typeof Brain> = {
   handshake: Handshake,
   rocket: Rocket,
   book: Book,
+  truck: Truck,
+  lightbulb: Lightbulb,
+  gauge: Gauge,
+  landmark: Landmark,
+  "trending-up": TrendingUp,
 };
 
 export function SubjectIcon({ icon, ...props }: { icon: string } & LucideProps) {

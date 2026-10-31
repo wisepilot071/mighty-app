@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { LibraryScene, type SceneKind } from "./scene/LibraryScene";
+import { SceneBanner } from "./scene/SceneBanner";
 import { Loader2, type LucideIcon } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
@@ -186,14 +187,14 @@ const SCENE_BY_TITLE: Record<string, SceneKind> = {
 /** Page title on a library-scene banner. The scene follows the time of day (set by the app layout). */
 export function PageHeader({ title, description, actions, emoji, scene }: { title: string; description?: ReactNode; actions?: ReactNode; emoji?: string; scene?: SceneKind }) {
   return (
-    <header className="scene-banner animate-tile mb-6 flex min-h-32 items-center justify-between gap-3 px-5 py-6 text-[var(--scene-ink)] md:min-h-36 md:px-8">
+    <SceneBanner className="animate-tile mb-6 flex min-h-32 items-center justify-between gap-3 px-5 py-6 text-[var(--scene-ink)] md:min-h-36 md:px-8">
       <LibraryScene kind={scene ?? SCENE_BY_TITLE[title] ?? "reading"} className="scene-art" />
       <div className="min-w-0">
         <h1 className="text-display">{title}{emoji && <span className="animate-bob ml-2 inline-block" aria-hidden>{emoji}</span>}</h1>
         {description && <p className="mt-1.5 max-w-md text-small opacity-80">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </header>
+    </SceneBanner>
   );
 }
 

@@ -6,6 +6,7 @@ import { Brand } from "@/components/Brand";
 import { IS_DEMO } from "@/lib/db";
 import { getUrgentDeadlineCount } from "@/lib/data";
 import { addDaysISO, todayISO } from "@/lib/time";
+import { Ambience } from "@/components/scene/Ambience";
 import { ChatDock } from "@/components/chat/ChatDock";
 
 /** Time of day in India (IST), which picks the library scene palette. */
@@ -24,10 +25,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   const users = (await getAllUsers()).map((u) => ({ slug: u.slug, name: u.name, avatar: u.avatar }));
 
+  const part = daypart();
   const urgent = await getUrgentDeadlineCount(user.id, addDaysISO(todayISO(), 1));
 
   return (
-    <div className="app-backdrop min-h-screen md:pl-60" data-daypart={daypart()} data-rain={urgent > 0 ? "1" : "0"}>
+    <div className="app-backdrop min-h-screen md:pl-60" data-daypart={part} data-rain={urgent > 0 ? "1" : "0"}>
+      <Ambience daypart={part} rain={urgent > 0} />
       {IS_DEMO && (
         <div role="note" className="bg-[var(--tile-yellow)] px-4 py-1.5 text-center text-caption font-medium text-[var(--tile-fg)] md:ml-0">
           Demo mode: sample data that resets. Mesa sync and Telegram alerts are switched off.

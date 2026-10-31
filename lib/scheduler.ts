@@ -120,6 +120,8 @@ export interface CandidateTask {
   subjectId: string | null;
   subjectName: string | null;
   subjectColor: string | null;
+  /** How much the student wants this subject focused on: P0 = focus subject, P1 = needs extra work. */
+  subjectPriority: Priority | null;
   taskType: string;
   priority: Priority;
   estimatedMinutes: number;
@@ -162,10 +164,23 @@ export interface PlanResult {
   distinctSubjects: number;
 }
 
+/**
+ * A subject-level preference on top of each task's own priority. A focus subject (P0) outranks ordinary
+ * work but not something that is due today or overdue (+500); a subject that needs extra work (P1) is nudged up.
+ */
+const SUBJECT_FOCUS_BONUS: Record<Priority, number> = { P0: 450, P1: 180, P2: 0, P3: -60 };
+
 export function scoreTask(task: CandidateTask, todayISODate: string): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   let score = PRIORITY_WEIGHT[task.priority];
   reasons.push(`priority ${task.priority}`);
+
+  const focus = task.subjectPriority ? SUBJECT_FOCUS_BONUS[task.subjectPriority] : 0;
+  if (focus !== 0) {
+    score += focus;
+    if (task.subjectPriority === "P0") reasons.push("focus subject");
+    else if (task.subjectPriority === "P1") reasons.push("needs extra work");
+  }
 
   if (task.deadline) {
     const days = daysBetween(todayISODate, task.deadline);
@@ -243,7 +258,7 @@ export function generateDailyPlan(opts: GenerateOptions): PlanResult {
 
       const candidateIdx = queue.findIndex((q) => {
         if (q.remaining <= 0) return false;
-        if (q.subjectId && !usedSubjects.has(q.subjectId) && usedSubjects.size >= maxDailySubjects && q.priority !== "P0") {
+        if (q.subjectId && !usedSubjects.has(q.subjectId) && usedSubjects.size >= maxDailySubjects && q.priority !== "P0" && q.subjectPriority !== "P0") {
           return false;
         }
         return true;

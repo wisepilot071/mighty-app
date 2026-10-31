@@ -17,6 +17,8 @@ import { Ring, Radar, Sparkline, WeekBars } from "@/components/dash/charts";
 import { MonthCalendar } from "@/components/dash/MonthCalendar";
 import { FocusTimer } from "@/components/dash/FocusTimer";
 import { BuddyCard } from "@/components/dash/BuddyCard";
+import { SceneBanner } from "@/components/scene/SceneBanner";
+import { LibraryScene } from "@/components/scene/LibraryScene";
 
 export const dynamic = "force-dynamic";
 
@@ -64,12 +66,13 @@ export default async function HomePage() {
   return (
     <div className="space-y-6">
       {/* header */}
-      <header className="animate-tile flex flex-wrap items-center justify-between gap-4">
+      <SceneBanner className="animate-tile flex min-h-32 flex-wrap items-center justify-between gap-4 px-5 py-6 text-[var(--scene-ink)] md:px-8">
+        <LibraryScene kind="reading" className="scene-art" />
         <div>
           <h1 className="text-display">
             Welcome back, {user.name} <span className="animate-wave" aria-hidden>👋</span>
           </h1>
-          <p className="mt-1 text-small text-fg-2">
+          <p className="mt-1 text-small opacity-80">
             {hour < 12 ? "Let's make today count." : hour < 18 ? "Afternoon push. You've got this." : "Evening mode: calm, focused, done."}
           </p>
         </div>
@@ -80,7 +83,7 @@ export default async function HomePage() {
           </span>
           <span className="text-small font-medium">{other ? `${user.name} & ${other.name}` : user.name}</span>
         </div>
-      </header>
+      </SceneBanner>
 
       <div className="animate-tile" style={{ ["--d" as string]: "80ms" }}>
         <Mascot lines={lines} />

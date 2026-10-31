@@ -19,7 +19,7 @@ function Shelf({ x, y, count, seed = 0 }: { x: number; y: number; count: number;
     const [fill, h] = SPINES[(i + seed) % SPINES.length];
     const w = 11 + ((i * 5 + seed * 3) % 9);
     out.push(
-      <g key={i}>
+      <g key={i} className="scene-book">
         <rect x={cx} y={y - h} width={w} height={h} rx={2} fill={fill} />
         <rect x={cx + 2} y={y - h + 7} width={w - 4} height={2.2} rx={1} fill="#fff" opacity={0.45} />
       </g>
@@ -48,14 +48,23 @@ export function LibraryScene({ kind, className, style }: { kind: SceneKind; clas
           <stop offset="0" stopColor="var(--scene-glow)" stopOpacity="0.85" />
           <stop offset="1" stopColor="var(--scene-glow)" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id={`rays-${kind}`} x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--scene-ray)" stopOpacity="0.5" />
+          <stop offset="1" stopColor="var(--scene-ray)" stopOpacity="0" />
+        </linearGradient>
+        <filter id={`dof-${kind}`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.4" />
+        </filter>
         <clipPath id={`win-${kind}`}>
           <path d="M0 70a38 38 0 0 1 76 0v70H0z" transform="translate(0 0)" />
         </clipPath>
       </defs>
 
+      {/* depth layers: far (wall, windows) → middle (furniture) → near (dust), shifted by the cursor */}
+      <g className="scene-l1">
       {/* back wall */}
-      <rect width="800" height="220" fill="var(--scene-wall)" />
-      <rect y="176" width="800" height="44" fill="var(--scene-floor)" />
+      <rect x="-30" y="-10" width="860" height="240" fill="var(--scene-wall)" />
+      <rect x="-30" y="176" width="860" height="54" fill="var(--scene-floor)" />
 
       {/* arched windows with the sky outside */}
       {[(kind === "window" ? 80 : 560), (kind === "window" ? 250 : 650)].map((wx, i) => (
@@ -77,6 +86,8 @@ export function LibraryScene({ kind, className, style }: { kind: SceneKind; clas
         </g>
       ))}
 
+      </g>
+      <g className="scene-l2">
       {/* bookshelves */}
       {(kind === "shelves" || kind === "reading" || kind === "lounge" || kind === "desk") && (
         <g>
@@ -145,10 +156,31 @@ export function LibraryScene({ kind, className, style }: { kind: SceneKind; clas
         </g>
       )}
 
+      {/* light rays from the windows: sun by day, moon by night */}
+      <g className="scene-ray" style={{ mixBlendMode: "screen" }}>
+        {(kind === "window" ? [80, 250] : [560, 650]).map((wx) => (
+          <polygon key={wx} points={`${wx + 6},56 ${wx + 70},56 ${wx - 70},200 ${wx - 170},200`} fill={`url(#rays-${kind})`} />
+        ))}
+      </g>
+      </g>
+      <g className="scene-l3">
+      {/* near foreground, deliberately out of focus */}
+      <g filter={`url(#dof-${kind})`} opacity="0.55">
+        <g transform="translate(716 -14)">
+          <path d="M40 0c-26 14-34 40-30 70 28-8 40-34 30-70z" fill="var(--scene-leaf-dark)" />
+          <path d="M70 0c-6 26 4 48 26 62 10-28 2-50-26-62z" fill="var(--scene-leaf)" />
+        </g>
+        <g transform="translate(-16 176)">
+          <path d="M10 60c4-30 22-50 52-58 4 30-14 52-52 58z" fill="var(--scene-leaf)" />
+          <path d="M50 62c12-24 36-34 62-30-10 26-30 38-62 30z" fill="var(--scene-leaf-dark)" />
+        </g>
+      </g>
+
       {/* floating dust motes in the lamp light */}
       {[...Array(7)].map((_, i) => (
         <circle key={i} cx={380 + i * 26} cy={60 + ((i * 37) % 80)} r="1.6" fill="var(--scene-glow)" opacity="0.7" className="scene-mote" style={{ animationDelay: `${i * 0.7}s` }} />
       ))}
+      </g>
     </svg>
   );
 }

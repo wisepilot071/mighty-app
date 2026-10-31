@@ -2,8 +2,9 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Coffee, Plus, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
+import { Coffee, Plus, SlidersHorizontal, Sparkles, Sun, Trash2 } from "lucide-react";
 import { Mascot } from "./dash/Mascot";
+import { AmbienceSwitch } from "./scene/Ambience";
 import { Button, Card, Field, IconButton, Input, PageHeader } from "./ui";
 import { useToast } from "./Toast";
 import { ProfilePhoto } from "./ProfilePhoto";
@@ -73,6 +74,13 @@ export function SettingsClient({ initial, profile }: { initial: UserSettings; pr
       <Mascot lines={["These are my rules. I follow them exactly.", "Tip: a 15% buffer keeps the day from feeling packed.", "Want real photos instead of the cartoons? Change them right here."]} />
 
       <ProfilePhoto slug={profile.slug} name={profile.name} avatar={profile.avatar} />
+
+      <Card padding="lg">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-full bg-[var(--tile-lilac)] text-[var(--tile-fg)]"><Sparkles size={18} aria-hidden /></span><div><h2 className="text-h2">Room ambience</h2><p className="text-small text-fg-2">Drifting dust, fireflies, rain and light. Turn it off for a perfectly still room.</p></div></div>
+          <AmbienceSwitch />
+        </div>
+      </Card>
 
       <Card padding="lg">
         <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-full bg-[var(--tile-yellow)] text-[var(--tile-fg)]"><Sun size={18} aria-hidden /></span><div><h2 className="text-h2">Study window</h2><p className="text-small text-fg-2">Nothing is ever scheduled outside this window.</p></div></div>

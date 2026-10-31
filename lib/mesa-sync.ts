@@ -8,14 +8,22 @@ export const istDate = (d: Date | string) => new Date(new Date(d).getTime() + IS
 export const istTime = (d: Date | string) => new Date(new Date(d).getTime() + IST_MS).toISOString().slice(11, 16);
 export const istNow = () => new Date(Date.now() + IST_MS).toISOString().slice(0, 16); // "YYYY-MM-DDTHH:mm" in IST
 
+// Each Mesa course maps to one planner subject. Term 2 courses get the Term 2 subjects; Term 1 courses keep their
+// own, so (for example) Pranjal's Term 1 Business Frameworks never counts toward First Principles Lab.
 const SUBJECT_KEYWORDS: [RegExp, string][] = [
-  [/finance/i, "Finance"],
+  [/operations|supply chain|\bops\b/i, "Operations & Supply Chain"],
   [/data|sql/i, "Data"],
-  [/communication/i, "Power of Communication"],
-  [/selling|sales/i, "The Art of Selling"],
-  [/entrepreneur|business sprint|idea lab|first principles/i, "Entrepreneurship"],
-  [/framework|reader|marketing|growth/i, "Business Framework"],
+  [/first principles/i, "First Principles Lab"],
+  [/communication|personal branding/i, "Power of Communication"],
+  [/b2b/i, "B2B Sales"],
+  [/selling/i, "The Art of Selling"],
+  [/metrics|mindset/i, "Business Metrics & Mindset"],
+  [/economics/i, "Economics"],
+  [/^growth\b/i, "Growth"],
+  [/entrepreneur|business sprint|idea lab/i, "Entrepreneurship"],
+  [/framework|reader|marketing/i, "Business Framework"],
   [/\bai\b|ai /i, "AI & Its Applications"],
+  [/finance/i, "Finance"],
 ];
 
 export function subjectNameForCourse(course: string | null): string | null {
@@ -25,7 +33,7 @@ export function subjectNameForCourse(course: string | null): string | null {
 
 export async function syncMesa(userId: string) {
   const now = new Date();
-  const to = new Date(now.getTime() + 21 * 86400e3);
+  const to = new Date(now.getTime() + 56 * 86400e3); // Term 2 runs to 19 Dec
   const iso = (d: Date) => `${istDate(d)}T00:00:00+05:30`;
 
   const [me, schedule, assignments, attendance, grades, courses, ann] = await Promise.all([

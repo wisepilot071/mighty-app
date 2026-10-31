@@ -39,6 +39,13 @@ export interface MentorSuggestion {
 }
 
 const PRACTICE: Record<string, { skill: string; activity: string }[]> = {
+  "Operations & Supply Chain": [
+    { skill: "Flow, queues and inventory", activity: "Redo one numerical from class (Little's Law or an inventory problem) without notes, then write the rule you used in one line." },
+    { skill: "Case decisions", activity: "Take the AI x Ops hackathon feedback: list the 7 bookings you wrongly cleared and write the check that would have caught each." },
+  ],
+  "First Principles Lab": [
+    { skill: "Reasoning from first principles", activity: "Pick the last case from class and rebuild the argument in 5 lines: the facts, the assumptions, and what would change the answer." },
+  ],
   Data: [
     { skill: "Excel/SQL filtering & conditional sums", activity: "Redo 5 questions from your mid-term on the Zepto/Rapido dataset: exclude cancelled rows before summing revenue, write the formula, then check against the answer." },
     { skill: "Counting & aggregation (COUNTIFS, SUMIFS, pivots)", activity: "Build one pivot table from a fresh dataset and answer 4 'how many / how much per city' questions without notes." },
