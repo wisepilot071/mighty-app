@@ -99,7 +99,13 @@ export async function processNote(id: string, budgetMs = 240_000): Promise<Row["
     });
     return publish ? "READY" : "REVIEW";
   } catch (e) {
-    return retryLater("PENDING", String((e as Error).message ?? e).slice(0, 200), 30, 6);
+    const msg = String((e as Error).message ?? e);
+    // out of daily allowance is nobody's fault: wait, and do not count it as a failed attempt
+    if (/RESOURCE_EXHAUSTED|429|quota/i.test(msg)) {
+      await put({ status: "PENDING", lastError: "The note writer is out of its daily allowance. Trying again later.", nextAttemptAt: iso(Date.now() + minutes(180)), attempts: Math.max(0, row.attempts - 1) });
+      return "PENDING";
+    }
+    return retryLater("PENDING", msg.slice(0, 200), 30, 6);
   }
 }
 
