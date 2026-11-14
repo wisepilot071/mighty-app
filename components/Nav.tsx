@@ -8,6 +8,7 @@ import {
   ListChecks,
   BookOpen,
   Brain,
+  Users,
   TrendingUp,
   CalendarDays,
   ClipboardList,
@@ -31,6 +32,7 @@ const PRIMARY: Item[] = [
   { href: "/insights", label: "Growth", icon: TrendingUp },
   { href: "/subjects", label: "Subjects", icon: BookOpen },
   { href: "/memory", label: "Memory", icon: Brain },
+  { href: "/together", label: "Study together", icon: Users },
 ];
 const MANAGE: Item[] = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -40,11 +42,11 @@ const MANAGE: Item[] = [
 
 // Four everyday destinations live in the bottom bar; everything else sits one tap away in "More".
 const MOBILE_TABS = PRIMARY.filter((i) => ["/", "/plan", "/insights", "/memory"].includes(i.href));
-const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects"].includes(i.href)), ...MANAGE];
+const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects", "/together"].includes(i.href)), ...MANAGE];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-function SideLink({ item, pathname }: { item: Item; pathname: string }) {
+function SideLink({ item, pathname, badge = 0 }: { item: Item; pathname: string; badge?: number }) {
   const active = isActive(pathname, item.href);
   const Icon = item.icon;
   return (
@@ -62,11 +64,12 @@ function SideLink({ item, pathname }: { item: Item; pathname: string }) {
       />
       <Icon size={18} className={clsx("transition-transform duration-200 group-hover:scale-110", active ? "text-accent" : "")} aria-hidden />
       {item.label}
+      {badge > 0 && <span className="ml-auto rounded-full bg-[#ffb800] px-2 py-0.5 text-caption font-extrabold text-[#3b2a00]" aria-label={`${badge} waiting`}>{badge}</span>}
     </Link>
   );
 }
 
-export function Nav({ account }: { account: React.ReactNode }) {
+export function Nav({ account, pendingInvites = 0 }: { account: React.ReactNode; pendingInvites?: number }) {
   const pathname = usePathname();
   // The sheet belongs to the page it was opened on, so navigating closes it without an effect.
   const [moreFor, setMoreFor] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export function Nav({ account }: { account: React.ReactNode }) {
           <Brand size={34} tone="light" />
         </Link>
         <div className="flex flex-col gap-0.5">
-          {PRIMARY.map((i) => <SideLink key={i.href} item={i} pathname={pathname} />)}
+          {PRIMARY.map((i) => <SideLink key={i.href} item={i} pathname={pathname} badge={i.href === "/together" ? pendingInvites : 0} />)}
         </div>
         <p className="mb-1.5 mt-7 px-3 text-caption font-medium text-white/40">Manage</p>
         <div className="flex flex-col gap-0.5">
@@ -134,7 +137,10 @@ export function Nav({ account }: { account: React.ReactNode }) {
                 moreActive ? "bg-[var(--rail-pill)] text-white" : "text-[var(--rail-fg)] active:scale-95"
               )}
             >
-              <Menu size={20} className={moreActive ? "text-accent" : undefined} aria-hidden />
+              <span className="relative">
+                <Menu size={20} className={moreActive ? "text-accent" : undefined} aria-hidden />
+                {pendingInvites > 0 && <span aria-hidden className="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-[#ffb800] ring-2 ring-[var(--rail)]" />}
+              </span>
               More
             </button>
           </li>
@@ -173,6 +179,7 @@ export function Nav({ account }: { account: React.ReactNode }) {
                     >
                       <Icon size={18} className={active ? "text-accent" : "text-fg-3"} aria-hidden />
                       {label}
+                      {href === "/together" && pendingInvites > 0 && <span className="ml-auto rounded-full bg-sun px-2 py-0.5 text-caption font-extrabold text-[#3b2a00]">{pendingInvites}</span>}
                     </Link>
                   </li>
                 );

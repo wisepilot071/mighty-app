@@ -1,5 +1,5 @@
 /**
- * Test fixture for scripts/isolation-test.mjs. Creates two students with their own sessions and data in a throwaway
+ * Test fixture for scripts/isolation-test.mjs. Creates four students (one of them hidden from classmates) with their own sessions and data in a throwaway
  * PGlite database and writes the ids and session cookies to a JSON file.
  *
  *   PGLITE_DIR=<tmp dir> npx tsx scripts/isolation-seed.ts <out.json>
@@ -8,10 +8,10 @@ import fs from "fs";
 import { closeDb, db, dbReady, schema } from "../lib/db";
 import { randomToken, sha256 } from "../lib/crypto";
 
-async function student(label: string) {
+async function student(label: string, hidden = false) {
   const [user] = await db
     .insert(schema.users)
-    .values({ name: `Student ${label}`, slug: `s-${randomToken(9)}`, nexusEnrollmentNo: `TEST_${label}_${randomToken(4)}`, onboardingComplete: true })
+    .values({ name: `Student ${label}`, slug: `s-${randomToken(9)}`, nexusEnrollmentNo: `TEST_${label}_${randomToken(4)}`, onboardingComplete: true, showInDirectory: !hidden })
     .returning();
   const cookie = randomToken(32);
   await db.insert(schema.sessions).values({ id: sha256(cookie), userId: user.id, expiresAt: new Date(Date.now() + 86400e3).toISOString() });
@@ -30,9 +30,11 @@ async function main() {
   await dbReady();
   const a = await student("A");
   const b = await student("B");
-  fs.writeFileSync(out, JSON.stringify({ a, b }, null, 2));
+  const c = await student("C", true); // hides themselves from classmates
+  const d = await student("D"); // an unrelated classmate
+  fs.writeFileSync(out, JSON.stringify({ a, b, c, d }, null, 2));
   await closeDb();
-  console.log("seeded two students ->", out);
+  console.log("seeded four students ->", out);
 }
 main().catch((e) => {
   console.error(e);

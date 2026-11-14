@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { Nav } from "@/components/Nav";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Brand } from "@/components/Brand";
+import { db, schema } from "@/lib/db";
 import { getUrgentDeadlineCount } from "@/lib/data";
 import { addDaysISO, istTime, todayISO } from "@/lib/time";
 import { Ambience } from "@/components/scene/Ambience";
 import { ChatDock } from "@/components/chat/ChatDock";
+import { PresenceBeat } from "@/components/together/PresenceBeat";
 
 /** Time of day in India (IST), which picks the library scene palette. */
 function daypart(): "dawn" | "day" | "dusk" | "night" {
@@ -23,12 +26,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user.onboardingComplete) redirect("/onboarding");
 
   const part = daypart();
-  const urgent = await getUrgentDeadlineCount(user.id, addDaysISO(todayISO(), 1));
+  const [urgent, waiting] = await Promise.all([
+    getUrgentDeadlineCount(user.id, addDaysISO(todayISO(), 1)),
+    db.select({ id: schema.studyBuddies.id }).from(schema.studyBuddies).where(and(eq(schema.studyBuddies.addresseeId, user.id), eq(schema.studyBuddies.status, "PENDING"))),
+  ]);
 
   return (
     <div className="app-backdrop min-h-screen md:pl-60" data-daypart={part} data-rain={urgent > 0 ? "1" : "0"}>
       <Ambience daypart={part} rain={urgent > 0} />
-      <Nav account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
+      <PresenceBeat />
+      <Nav pendingInvites={waiting.length} account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur md:hidden">
         <Brand size={28} />
         <AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} compact />

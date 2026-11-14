@@ -180,6 +180,7 @@ const SCENE_BY_TITLE: Record<string, SceneKind> = {
   Tasks: "desk",
   Calendar: "window",
   Duo: "lounge",
+  "Study together": "lounge",
   Growth: "reading",
   Settings: "lounge",
 };

@@ -3,7 +3,7 @@
  *   PGLITE_DIR=<same dir> npx tsx scripts/isolation-verify-db.ts <fixture.json>   (stop the test server first)
  */
 import fs from "fs";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { closeDb, db, dbReady, schema } from "../lib/db";
 
 async function main() {
@@ -25,6 +25,8 @@ async function main() {
   });
   const resolve = async (o: Record<string, Promise<number>>) => Object.fromEntries(await Promise.all(Object.entries(o).map(async ([k, v]) => [k, await v])));
   const bRows = (await resolve(owned(b.id))) as Record<string, number>;
+  bRows.buddyLinks = (await db.select().from(schema.studyBuddies).where(or(eq(schema.studyBuddies.requesterId, b.id), eq(schema.studyBuddies.addresseeId, b.id)))).length;
+  bRows.togetherJoins = (await db.select().from(schema.togetherJoins).where(eq(schema.togetherJoins.userId, b.id))).length;
   const aRows = (await resolve(owned(a.id))) as Record<string, number>;
   console.log("B after deletion:", JSON.stringify(bRows));
   console.log("A after B's deletion:", JSON.stringify(aRows));

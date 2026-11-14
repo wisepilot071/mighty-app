@@ -14,6 +14,7 @@ export default async function SettingsPage() {
     <SettingsClient
       profile={{ slug: user.slug, name: user.name, avatar: user.avatar }}
       subjects={subjects.map((s) => ({ id: s.id, name: s.name, color: s.color, icon: s.icon, priority: s.priority }))}
+      showInDirectory={user.showInDirectory}
       connection={{ connected, lastSync: user.lastSyncAt ? formatISTShort(user.lastSyncAt) : null, term: user.currentTerm, program: user.program, slug: user.slug }}
       initial={{
         earliestStudyStart: user.earliestStudyStart,

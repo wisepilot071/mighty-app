@@ -1,4 +1,4 @@
-import { pgTable, text, integer, doublePrecision, boolean, jsonb, index, uniqueIndex, bigint } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, doublePrecision, boolean, jsonb, index, uniqueIndex, bigint, primaryKey } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const id = () =>
@@ -49,6 +49,9 @@ export const users = pgTable(
     energyToday: integer("energy_today"),
     avatar: text("avatar"),
     onboardingComplete: boolean("onboarding_complete").notNull().default(false),
+    /** Whether classmates can find this student by name and invite them to study together. Names only, nothing else. */
+    showInDirectory: boolean("show_in_directory").notNull().default(true),
+    lastSeenAt: text("last_seen_at"),
     ...timestamps,
   },
   (t) => [uniqueIndex("users_enrollment_idx").on(t.nexusEnrollmentNo)]
@@ -271,3 +274,64 @@ export const dailyCheckins = pgTable("daily_checkins", {
   energy: integer("energy"),
   createdAt: ts("created_at"),
 });
+
+/**
+ * Study buddies: an invite from one student to another, and (once accepted) the link between them.
+ * One row per pair, whichever direction the invite went. Everything that touches this table first checks that the
+ * signed-in student is one of the two people on the row.
+ */
+export const studyBuddies = pgTable(
+  "study_buddies",
+  {
+    id: id(),
+    requesterId: text("requester_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addresseeId: text("addressee_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** PENDING, ACCEPTED or DECLINED */
+    status: text("status").notNull().default("PENDING"),
+    createdAt: ts("created_at"),
+    respondedAt: text("responded_at"),
+  },
+  (t) => [
+    uniqueIndex("study_buddies_pair_idx").on(sql`least(${t.requesterId}, ${t.addresseeId})`, sql`greatest(${t.requesterId}, ${t.addresseeId})`),
+    index("study_buddies_requester_idx").on(t.requesterId, t.status),
+    index("study_buddies_addressee_idx").on(t.addresseeId, t.status),
+  ]
+);
+
+/** A shared focus session between two buddies. Only when it started, how long it runs and who joined. */
+export const togetherSessions = pgTable(
+  "together_sessions",
+  {
+    id: id(),
+    buddyId: text("buddy_id")
+      .notNull()
+      .references(() => studyBuddies.id, { onDelete: "cascade" }),
+    startedBy: text("started_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    focusMinutes: integer("focus_minutes").notNull(),
+    /** ACTIVE or ENDED */
+    status: text("status").notNull().default("ACTIVE"),
+    startedAt: ts("started_at"),
+    endedAt: text("ended_at"),
+  },
+  (t) => [uniqueIndex("together_one_active_idx").on(t.buddyId).where(sql`status = 'ACTIVE'`)]
+);
+
+export const togetherJoins = pgTable(
+  "together_joins",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => togetherSessions.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: ts("joined_at"),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.userId] })]
+);

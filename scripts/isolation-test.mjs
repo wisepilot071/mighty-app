@@ -9,7 +9,7 @@ const BASE = process.argv[3] ?? "http://localhost:3100";
 // Production uses the __Host- cookie name; a protected preview needs the bypass header.
 const COOKIE = process.env.COOKIE_NAME ?? "mighty_session";
 const BYPASS = process.env.BYPASS ? { "x-vercel-protection-bypass": process.env.BYPASS } : {};
-const { a, b } = fx;
+const { a, b, c, d } = fx;
 
 let failed = 0;
 let passed = 0;
@@ -33,6 +33,8 @@ async function call(method, path, { cookie, body, headers = {} } = {}) {
 }
 const A = (m, p, body) => call(m, p, { cookie: a.cookie, body });
 const B = (m, p, body) => call(m, p, { cookie: b.cookie, body });
+const C = (m, p, body) => call(m, p, { cookie: c.cookie, body });
+const D = (m, p, body) => call(m, p, { cookie: d.cookie, body });
 
 // ── positive controls: each student can use their own data
 let r = await A("GET", `/api/subjects/${a.subjectId}`);
@@ -138,6 +140,115 @@ for (let i = 0; i < (process.env.SKIP_RATELIMIT ? 0 : 16); i++) {
   if (x.status === 429) { limited = true; break; }
 }
 if (!process.env.SKIP_RATELIMIT) check("repeated login attempts are rate limited", limited);
+
+// ── study together: the only place students see each other, and only as a name
+for (const who of [A, B, C, D]) await who("POST", "/api/presence");
+const nameOf = (x) => "Student " + x.subjectName[0];
+const SAFE_KEYS = ["handle", "name", "online", "state"].sort().join(",");
+const keysOk = (people) => people.every((p) => Object.keys(p).sort().join(",") === SAFE_KEYS);
+
+r = await A("GET", "/api/together");
+const names = (r.json?.online ?? []).map((p) => p.name);
+check("'on StudyNest now' lists the other visible students", names.includes(nameOf(b)) && names.includes(nameOf(d)), JSON.stringify(names));
+check("...but never a student who hid themselves, nor yourself", !names.includes(nameOf(c)) && !names.includes(nameOf(a)), JSON.stringify(names));
+check("...and shows only handle, name, online and state", keysOk(r.json?.online ?? []), JSON.stringify(r.json?.online?.[0]));
+check("the page data leaks no id, email, enrolment number or course data", !/ISOTEST|enrol|email|program|secret subject|secret task|"id":"|userId/i.test(JSON.stringify(r.json?.online ?? [])), JSON.stringify(r.json?.online ?? []).slice(0, 160));
+
+r = await A("GET", "/api/together/search?q=Student");
+const found = (r.json?.people ?? []).map((p) => p.name);
+check("search finds visible students by name", found.includes(nameOf(b)) && found.includes(nameOf(d)), JSON.stringify(found));
+check("search never returns a hidden student or yourself", !found.includes(nameOf(c)) && !found.includes(nameOf(a)), JSON.stringify(found));
+check("search results carry only handle, name, online and state", keysOk(r.json?.people ?? []));
+r = await A("GET", "/api/together/search?q=C");
+check("a one-letter search returns nothing", r.status === 200 && (r.json?.people ?? []).length === 0, JSON.stringify(r.json));
+r = await A("GET", "/api/together/search?q=%25%25");
+check("wildcards in a search match nothing instead of everyone", r.status === 200 && (r.json?.people ?? []).length === 0, JSON.stringify(r.json));
+
+const handles = { b: null, c: null, d: null };
+r = await B("GET", "/api/together/search?q=Student%20D");
+handles.d = r.json?.people?.find((p) => p.name === nameOf(d))?.handle;
+r = await D("GET", "/api/together/search?q=Student%20B");
+handles.b = r.json?.people?.find((p) => p.name === nameOf(b))?.handle;
+handles.c = c.slug; // a hidden student's handle, as if someone had somehow learnt it
+
+r = await A("POST", "/api/together/invite", { handle: handles.c });
+check("cannot invite a student who is hidden, even knowing their handle", r.status === 404, r.status);
+r = await A("POST", "/api/together/invite", { handle: a.slug });
+check("cannot invite yourself", r.status === 404 || r.status === 400, r.status);
+r = await A("POST", "/api/together/invite", { handle: "s-does-not-exist-123" });
+check("an unknown handle looks the same as a hidden one", r.status === 404, r.status);
+r = await A("POST", "/api/together/invite", { handle: "x" });
+check("a malformed handle is rejected", r.status === 400, r.status);
+
+r = await A("POST", "/api/together/invite", { handle: handles.b ?? b.slug });
+check("A can invite visible student B", r.status === 200 && r.json?.accepted === false, JSON.stringify(r.json));
+r = await A("POST", "/api/together/invite", { handle: handles.b ?? b.slug });
+check("a second invite to the same person is refused", r.status === 409, r.status);
+
+r = await B("GET", "/api/together");
+const incoming = r.json?.incoming?.[0];
+check("B sees A's invite, by name only", incoming?.name === nameOf(a) && Object.keys(incoming ?? {}).sort().join(",") === "handle,linkId,name,online", JSON.stringify(incoming));
+const linkId = incoming?.linkId;
+
+r = await A("POST", "/api/together/links/" + linkId, { action: "accept" });
+check("the person who sent an invite cannot accept it themselves", r.status === 404, r.status);
+r = await D("POST", "/api/together/links/" + linkId, { action: "accept" });
+check("a stranger cannot accept someone else's invite", r.status === 404, r.status);
+r = await D("DELETE", "/api/together/links/" + linkId);
+check("a stranger cannot cancel someone else's invite", r.status === 404, r.status);
+r = await B("DELETE", "/api/together/links/" + linkId);
+check("the person invited must answer an invite, not delete it", r.status === 400, r.status);
+r = await D("GET", "/api/together");
+check("a stranger sees nothing of A and B's invite", !JSON.stringify(r.json).includes(nameOf(a)) || (r.json?.online ?? []).every((p) => p.state === "none" || p.name !== nameOf(a)), JSON.stringify({ in: r.json?.incoming, out: r.json?.outgoing }));
+r = await D("POST", "/api/together/links/not-a-real-link-id", { action: "accept" });
+check("a made-up link id is just not found", r.status === 404, r.status);
+
+r = await B("POST", "/api/together/links/" + linkId, { action: "accept" });
+check("B can accept the invite", r.status === 200, r.status);
+r = await A("GET", "/api/together");
+check("A and B are now study buddies", r.json?.buddies?.some((x) => x.name === nameOf(b)), JSON.stringify(r.json?.buddies));
+
+r = await D("POST", "/api/together/session", { linkId, focusMinutes: 25 });
+check("a stranger cannot start a session on someone else's link", r.status === 404, r.status);
+r = await A("POST", "/api/together/session", { linkId, focusMinutes: 7 });
+check("an invalid focus length is rejected", r.status === 400, r.status);
+r = await A("POST", "/api/together/session", { linkId, focusMinutes: 25 });
+check("A can start a shared session", r.status === 200 && !!r.json?.sessionId, JSON.stringify(r.json));
+const sessionId = r.json?.sessionId;
+r = await A("POST", "/api/together/session", { linkId, focusMinutes: 25 });
+check("only one shared session can run at a time", r.status === 409, r.status);
+r = await D("POST", "/api/together/session/" + sessionId, { action: "join" });
+check("a stranger cannot join someone else's session", r.status === 404, r.status);
+r = await D("POST", "/api/together/session/" + sessionId, { action: "end" });
+check("a stranger cannot end someone else's session", r.status === 404, r.status);
+r = await D("GET", "/api/together");
+check("a stranger's page shows no session", r.json?.session === null, JSON.stringify(r.json?.session));
+r = await B("GET", "/api/together");
+check("B sees A's running session with A's name", r.json?.session?.buddyName === nameOf(a) && r.json?.session?.iJoined === false, JSON.stringify(r.json?.session));
+r = await B("POST", "/api/together/session/" + sessionId, { action: "join" });
+check("B can join the session", r.status === 200, r.status);
+r = await A("GET", "/api/together");
+check("A sees B has joined", r.json?.session?.buddyJoined === true, JSON.stringify(r.json?.session));
+r = await B("POST", "/api/together/session/" + sessionId, { action: "end" });
+check("either buddy can end the session", r.status === 200, r.status);
+r = await A("POST", "/api/together/session/" + sessionId, { action: "end" });
+check("an ended session cannot be ended again", r.status === 409, r.status);
+
+r = await B("PATCH", "/api/settings", { showInDirectory: false });
+check("B can hide themselves from classmates", r.status === 200 && r.json?.user?.showInDirectory === false, r.status);
+r = await D("GET", "/api/together/search?q=Student%20B");
+check("once hidden, B no longer appears in search", (r.json?.people ?? []).every((p) => p.name !== nameOf(b)), JSON.stringify(r.json));
+r = await D("POST", "/api/together/invite", { handle: handles.b ?? b.slug });
+check("once hidden, B can no longer be invited by a stranger", r.status === 404, r.status);
+r = await A("GET", "/api/together");
+check("...but A, already a buddy, still sees B as a buddy", r.json?.buddies?.some((x) => x.name === nameOf(b)), JSON.stringify(r.json?.buddies));
+
+let tooMany = false;
+for (let i = 0; i < 26; i++) {
+  const x = await A("POST", "/api/together/invite", { handle: handles.d ?? d.slug });
+  if (x.status === 429) { tooMany = true; break; }
+}
+check("sending invites is rate limited", tooMany);
 
 // ── deleting an account erases it and leaves everyone else alone
 r = await B("DELETE", "/api/account", { confirm: "no" });

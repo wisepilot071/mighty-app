@@ -15,6 +15,7 @@ const Patch = z
     maxDailySubjects: z.number().int().min(1).max(10),
     weeklyTargetMinutes: z.number().int().min(60).max(3000),
     energyToday: z.number().int().min(1).max(5).nullable(),
+    showInDirectory: z.boolean(),
   })
   .partial();
 
@@ -35,6 +36,7 @@ const publicUser = (u: typeof schema.users.$inferSelect) => ({
   maxBlockMinutes: u.maxBlockMinutes,
   maxDailySubjects: u.maxDailySubjects,
   weeklyTargetMinutes: u.weeklyTargetMinutes,
+  showInDirectory: u.showInDirectory,
 });
 
 export const GET = authed(async (_req, user) => Response.json({ user: publicUser(user) }));

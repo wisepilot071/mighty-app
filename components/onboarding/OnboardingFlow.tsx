@@ -56,6 +56,7 @@ export function OnboardingFlow({ name }: { name: string }) {
   const [breakStart, setBreakStart] = useState(20 * 60 + 30);
   const [breakLen, setBreakLen] = useState(30);
   const [hours, setHours] = useState(15);
+  const [visible, setVisible] = useState(true);
   const [launch, setLaunch] = useState<{ x: number; y: number } | null>(null);
   const started = useRef(false);
 
@@ -125,6 +126,7 @@ export function OnboardingFlow({ name }: { name: string }) {
             protectedBreaks: breakOn ? [{ label: "Break", start: toHHMM(bs), end: toHHMM(bs + breakLen) }] : [],
             weeklyTargetMinutes: hours * 60,
             priorities: prio,
+            showInDirectory: visible,
           }),
         }),
         pause,
@@ -319,6 +321,20 @@ export function OnboardingFlow({ name }: { name: string }) {
                     </li>
                   ))}
                 </ul>
+                <button
+                  role="switch"
+                  aria-checked={visible}
+                  onClick={() => setVisible((v) => !v)}
+                  className="mx-auto mt-5 flex w-full max-w-md items-center gap-3 rounded-2xl border-[3px] border-[#f0e2c6] bg-cream-2 px-4 py-3 text-left transition-colors hover:bg-white"
+                >
+                  <span className={clsx("relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300", visible ? "bg-leaf" : "bg-[#d9c9a6]")}>
+                    <span className={clsx("absolute top-0.5 size-6 rounded-full bg-white shadow transition-all duration-300", visible ? "left-[1.5rem]" : "left-0.5")} />
+                  </span>
+                  <span>
+                    <span className="block text-small font-extrabold text-ink">Study with friends</span>
+                    <span className="block text-caption font-semibold text-ink-2">Let classmates find me by name and invite me to study together. Only my name is shown. You can change this in Settings.</span>
+                  </span>
+                </button>
               </div>
             )}
           </div>

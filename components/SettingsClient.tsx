@@ -10,6 +10,7 @@ import { useToast } from "./Toast";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { PrioritiesCard, type PrioritySubject } from "./settings/PrioritiesCard";
 import { ConnectionCard, type ConnectionInfo } from "./settings/ConnectionCard";
+import { VisibilityCard } from "./settings/VisibilityCard";
 import { toMinutes } from "@/lib/time";
 import type { ProtectedBreak } from "@/lib/types";
 
@@ -24,7 +25,7 @@ interface UserSettings {
   weeklyTargetMinutes: number;
 }
 
-export function SettingsClient({ initial, profile, subjects, connection }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null }; subjects: PrioritySubject[]; connection: ConnectionInfo }) {
+export function SettingsClient({ initial, profile, subjects, connection, showInDirectory }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null }; subjects: PrioritySubject[]; connection: ConnectionInfo; showInDirectory: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const uid = useId();
@@ -78,6 +79,8 @@ export function SettingsClient({ initial, profile, subjects, connection }: { ini
       <ProfilePhoto slug={profile.slug} name={profile.name} avatar={profile.avatar} />
 
       <PrioritiesCard subjects={subjects} />
+
+      <VisibilityCard initial={showInDirectory} />
 
       <ConnectionCard info={connection} />
 

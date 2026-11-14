@@ -9,6 +9,7 @@ const Body = z.object({
   dailyEndTime: hhmm.optional(),
   protectedBreaks: z.array(z.object({ label: text(40), start: hhmm, end: hhmm })).max(6).optional(),
   weeklyTargetMinutes: z.number().int().min(60).max(3000).optional(),
+  showInDirectory: z.boolean().optional(),
   /** subject id -> the student's choice: P0 focus, P1 needs extra work, P2 normal */
   priorities: z.record(id, priority).optional(),
 });
@@ -35,6 +36,7 @@ export const POST = authed(async (req, user) => {
       earliestStudyStart: body.earliestStudyStart ?? user.earliestStudyStart,
       protectedBreaks: body.protectedBreaks ?? user.protectedBreaks,
       weeklyTargetMinutes: body.weeklyTargetMinutes ?? user.weeklyTargetMinutes,
+      showInDirectory: body.showInDirectory ?? user.showInDirectory,
       onboardingComplete: true,
       updatedAt: new Date().toISOString(),
     })
