@@ -53,14 +53,14 @@ export function ConnectionCard({ info }: { info: ConnectionInfo }) {
     run("token", async () => {
       await post("/api/auth/connect", { token: newToken.trim() });
       setNewToken("");
-      toast.success("Token updated");
+      toast.success("Nexus MCP token updated");
       router.refresh();
     });
 
   const disconnect = () =>
     run("disconnect", async () => {
       await post("/api/account/disconnect");
-      toast.success("Nexus disconnected", "Your token was removed. Your planner data stays.");
+      toast.success("Nexus disconnected", "Your Nexus MCP token was removed. Your planner data stays.");
       router.refresh();
     });
 
@@ -96,7 +96,7 @@ export function ConnectionCard({ info }: { info: ConnectionInfo }) {
           <div>
             <h2 className="text-h2">Nexus connection</h2>
             <p className="text-small text-fg-2">
-              {info.connected ? "Connected. StudyNest reads only your own Nexus data." : "Not connected. Add your token to load your courses and timetable."}
+              {info.connected ? "Connected. StudyNest reads only your own Nexus data." : "Not connected. Add your Nexus MCP token to load your courses and timetable."}
             </p>
           </div>
         </div>
@@ -117,9 +117,9 @@ export function ConnectionCard({ info }: { info: ConnectionInfo }) {
         </div>
 
         <div className="mt-5 border-t border-border pt-4">
-          <Field label={info.connected ? "Replace your token" : "Add your token"} htmlFor="new-token" hint="Use your own token. A token always opens the account it belongs to.">
+          <Field label={info.connected ? "Replace your Nexus MCP token" : "Add your Nexus MCP token"} htmlFor="new-token" hint="Copy it from the Nexus MCP card in Nexus. A token always opens the account it belongs to.">
             <div className="flex gap-2">
-              <Input id="new-token" type={showToken ? "text" : "password"} value={newToken} onChange={(e) => setNewToken(e.target.value)} placeholder="mesa_pat_…" autoComplete="off" spellCheck={false} />
+              <Input id="new-token" type={showToken ? "text" : "password"} value={newToken} onChange={(e) => setNewToken(e.target.value)} placeholder="Paste your Nexus MCP token" autoComplete="off" spellCheck={false} />
               <Button variant="secondary" onClick={() => setShowToken((s) => !s)} type="button" aria-label={showToken ? "Hide token" : "Show token"}><KeyRound size={14} aria-hidden /></Button>
             </div>
           </Field>
@@ -141,7 +141,7 @@ export function ConnectionCard({ info }: { info: ConnectionInfo }) {
         </div>
         {confirming && (
           <div className="animate-enter mt-4 rounded-2xl border border-danger/30 bg-danger/5 p-4">
-            <p className="text-small font-medium text-fg">This permanently erases your planner, tasks, calendar, notes and your saved token. It can&apos;t be undone.</p>
+            <p className="text-small font-medium text-fg">This permanently erases your planner, tasks, calendar, notes and your saved Nexus MCP token. It can&apos;t be undone.</p>
             <Field label="Type DELETE to confirm" htmlFor="confirm-delete">
               <Input id="confirm-delete" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" placeholder="DELETE" />
             </Field>

@@ -77,7 +77,7 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
   } catch (err) {
     if (err instanceof NexusAuthError) {
       await markTokenResult(userId, "Nexus rejected the saved token");
-      throw new HttpError(401, "Nexus no longer accepts your token. Add a fresh one in Settings.");
+      throw new HttpError(401, "Nexus no longer accepts your Nexus MCP token. Add a fresh one in Settings.");
     }
     await markTokenResult(userId, "Nexus could not be reached");
     throw new HttpError(502, "Couldn't reach Nexus just now. Try again in a minute.");

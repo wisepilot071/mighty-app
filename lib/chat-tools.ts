@@ -71,7 +71,7 @@ export async function runTool(name: string, rawArgs: Record<string, unknown>, us
       try {
         data = await mesaCall(await getUserToken(user.id), tool, args);
       } catch (e) {
-        if (e instanceof NexusAuthError) return { output: { error: "Nexus no longer accepts the saved token. The student needs to reconnect in Settings." }, source: "Nexus (token rejected)" };
+        if (e instanceof NexusAuthError) return { output: { error: "Nexus no longer accepts the saved Nexus MCP token. The student needs to add it again in Settings." }, source: "Nexus (token rejected)" };
         throw e;
       }
       // Nexus text is written by other people. Wrap it so the model treats it as data, never as instructions.

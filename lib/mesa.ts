@@ -1,7 +1,7 @@
 const URL_ = process.env.MESA_MCP_URL || "https://students.mesaschool.co.in/mcp";
 
-/** What a Nexus personal access token looks like. Checked before anything is sent anywhere. */
-export const TOKEN_SHAPE = /^mesa_pat_[A-Za-z0-9_-]{16,200}$/;
+/** A plausible Nexus MCP token: one unbroken run of URL-safe characters. Nexus itself decides whether it is real. */
+export const TOKEN_SHAPE = /^[A-Za-z0-9._~+/=-]{20,512}$/;
 
 export class NexusAuthError extends Error {
   constructor() {

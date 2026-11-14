@@ -1,6 +1,6 @@
 # StudyNest
 
-A personal study planner for Mesa students. A student pastes their own Nexus token once; StudyNest reads **their** courses,
+A personal study planner for Mesa students. A student pastes their own Nexus MCP token once; StudyNest reads **their** courses,
 timetable, deadlines and marks and builds a planner that is private to them.
 
 - Capacity-aware daily planner: free time after classes, protected breaks and a buffer.

@@ -16,11 +16,11 @@ export async function saveToken(userId: string, token: string) {
 /** The student's own Nexus token. Only ever called with the signed-in student's id. */
 export async function getUserToken(userId: string): Promise<string> {
   const [row] = await db.select().from(schema.nexusCredentials).where(eq(schema.nexusCredentials.userId, userId)).limit(1);
-  if (!row) throw new HttpError(409, "Nexus isn't connected. Add your Nexus token in Settings.");
+  if (!row) throw new HttpError(409, "Nexus isn't connected. Add your Nexus MCP token in Settings.");
   try {
     return unseal({ enc: row.tokenEnc, iv: row.iv, tag: row.tag });
   } catch {
-    throw new HttpError(409, "Your saved Nexus token can't be read. Please reconnect.");
+    throw new HttpError(409, "Your saved Nexus MCP token can't be read. Please add it again in Settings.");
   }
 }
 

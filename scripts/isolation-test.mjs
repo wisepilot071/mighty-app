@@ -134,7 +134,7 @@ check("a non-image avatar is rejected", r.status === 400, r.status);
 // ── brute force on the login endpoint
 let limited = false;
 for (let i = 0; i < (process.env.SKIP_RATELIMIT ? 0 : 16); i++) {
-  const x = await call("POST", "/api/auth/connect", { body: { token: `mesa_pat_${"z".repeat(24)}${i}` }, headers: { "X-Forwarded-For": "203.0.113.9" } });
+  const x = await call("POST", "/api/auth/connect", { body: { token: `notatoken-${"z".repeat(24)}${i}` }, headers: { "X-Forwarded-For": "203.0.113.9" } });
   if (x.status === 429) { limited = true; break; }
 }
 if (!process.env.SKIP_RATELIMIT) check("repeated login attempts are rate limited", limited);

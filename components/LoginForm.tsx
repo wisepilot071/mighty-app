@@ -11,7 +11,7 @@ const BENEFITS = ["Reads your own courses, timetable and deadlines", "Puts your 
 
 const PRIVACY = [
   "Read-only: it can't change anything in your Nexus",
-  "Your token is encrypted before it is saved",
+  "Your Nexus MCP token is encrypted before it is saved",
   "Only you can open your planner",
   "Disconnect or delete everything in Settings",
 ];
@@ -77,7 +77,7 @@ export function LoginForm() {
               Connect your Nexus
             </h2>
             <label htmlFor="nexus-token" className="mt-4 block text-small font-bold text-ink">
-              Your Nexus token
+              Your Nexus MCP token
             </label>
             <div className="relative mt-1.5">
               <KeyRound size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
@@ -92,7 +92,7 @@ export function LoginForm() {
                 autoCorrect="off"
                 spellCheck={false}
                 autoFocus
-                placeholder="mesa_pat_…"
+                placeholder="Paste your Nexus MCP token"
                 aria-invalid={!!error}
                 aria-describedby={error ? "token-error" : undefined}
                 className="min-h-13 w-full rounded-2xl border-[3px] border-[#ecdcb8] bg-cream/60 py-3 pl-11 pr-12 text-body font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-2/60 focus:border-ocean focus:bg-white"
@@ -112,7 +112,7 @@ export function LoginForm() {
             </button>
 
             <details className="mt-4 text-small text-ink-2">
-              <summary className="cursor-pointer select-none font-bold text-ocean hover:underline">Where do I get a token?</summary>
+              <summary className="cursor-pointer select-none font-bold text-ocean hover:underline">Where do I find it?</summary>
               <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-caption">
                 <li>
                   Open{" "}
@@ -121,16 +121,16 @@ export function LoginForm() {
                   </a>{" "}
                   and sign in.
                 </li>
-                <li>Create a personal access token, the same kind you would use to connect an AI assistant to Nexus.</li>
                 <li>
-                  Paste it above. It starts with <span className="font-mono font-bold">mesa_pat_</span>.
+                  Find the <span className="font-bold">Nexus MCP</span> card (&ldquo;Connect Nexus with Claude, ChatGPT &amp; Gemini&rdquo;) and open it.
                 </li>
+                <li>Copy your token from there and paste it above.</li>
               </ol>
             </details>
           </form>
 
           <div className="mt-5 rounded-[24px] border-[3px] border-sun bg-sun-soft p-5 lg:rotate-1">
-            <p className="text-small font-extrabold uppercase tracking-wider text-[#8a5f00]">How your token is handled</p>
+            <p className="text-small font-extrabold uppercase tracking-wider text-[#8a5f00]">How your Nexus MCP token is handled</p>
             <ul className="mt-3 space-y-2.5">
               {PRIVACY.map((p) => (
                 <li key={p} className="flex items-center gap-3 text-small font-semibold text-ink">
