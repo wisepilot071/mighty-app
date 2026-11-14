@@ -24,6 +24,10 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   danger: "border border-danger/30 text-danger hover:bg-danger/10",
 };
 
+/** The same look as Button, for links and downloads. */
+export const linkButtonClass = (variant: ButtonVariant = "primary", size: "sm" | "md" = "md") =>
+  clsx(BUTTON_BASE, BUTTON_VARIANT[variant], size === "sm" ? "min-h-9 px-3.5 text-small" : "min-h-11 px-5 text-small md:min-h-10");
+
 export function Button({
   className,
   variant = "primary",
@@ -182,6 +186,7 @@ const SCENE_BY_TITLE: Record<string, SceneKind> = {
   Duo: "lounge",
   "Study together": "lounge",
   Growth: "reading",
+  Notes: "desk",
   Settings: "lounge",
 };
 

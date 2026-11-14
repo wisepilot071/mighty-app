@@ -14,6 +14,7 @@ const READ_ONLY_TOOLS = new Set([
   "get_me",
   "get_schedule",
   "list_courses",
+  "get_course_content",
   "list_assignments",
   "get_assignment",
   "get_grades",

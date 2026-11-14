@@ -29,7 +29,7 @@ async function call(method, path, { cookie, body, headers = {} } = {}) {
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch {}
-  return { status: res.status, json, text };
+  return { status: res.status, json, text, type: res.headers.get("content-type") ?? "" };
 }
 const A = (m, p, body) => call(m, p, { cookie: a.cookie, body });
 const B = (m, p, body) => call(m, p, { cookie: b.cookie, body });
@@ -249,6 +249,45 @@ for (let i = 0; i < 26; i++) {
   if (x.status === 429) { tooMany = true; break; }
 }
 check("sending invites is rate limited", tooMany);
+
+// ── class notes: shared by the class, but only reachable through a course the student has
+const nobody = (m, p) => call(m, p, {});
+r = await A("GET", `/api/notes/${a.noteId}/pdf`);
+check("A can download the PDF of notes for A's own course", r.status === 200 && r.type.includes("application/pdf") && r.text.startsWith("%PDF"), `${r.status} ${r.type}`);
+r = await B("GET", `/api/notes/${a.noteId}/pdf`);
+check("B cannot download the PDF of notes for a course B doesn't have", r.status === 404, r.status);
+r = await D("GET", `/api/notes/${a.noteId}/pdf`);
+check("another student cannot either", r.status === 404, r.status);
+r = await nobody("GET", `/api/notes/${a.noteId}/pdf`);
+check("nobody signed out can download notes", r.status === 401, r.status);
+r = await B("GET", `/api/notes/${b.noteId}/pdf`);
+check("B can download the PDF of B's own course notes", r.status === 200 && r.type.includes("application/pdf"), r.status);
+r = await A("GET", `/api/notes/course/${a.courseId}/pdf`);
+check("A can download the whole-course PDF for A's own course", r.status === 200 && r.text.startsWith("%PDF"), r.status);
+r = await B("GET", `/api/notes/course/${a.courseId}/pdf`);
+check("B cannot download a course PDF for a course B doesn't have", r.status === 404, r.status);
+r = await A("GET", "/api/notes/not-an-id/pdf");
+check("a made-up note id is just not found", r.status === 404, r.status);
+
+r = await A("GET", "/notes");
+check("A's Notes page lists A's course", r.status === 200 && r.text.includes("A notes course"), r.status);
+r = await B("GET", "/notes");
+check("B's Notes page does not list A's course", r.status === 200 && !r.text.includes("A notes course") && r.text.includes("B notes course"), r.status);
+r = await A("GET", `/notes/${a.courseId}/${a.noteId}`);
+check("A can read A's class notes", r.status === 200 && r.text.includes("A class title"), r.status);
+r = await B("GET", `/notes/${a.courseId}/${a.noteId}`);
+check("B cannot read the notes of a course B doesn't have", !r.text.includes("A class title") && !r.text.includes("A point made in class"), r.status);
+r = await A("GET", `/notes/${b.courseId}/${a.noteId}`);
+check("a note can't be opened through the wrong course", !r.text.includes("A class title"), r.status);
+r = await B("GET", `/notes/${a.courseId}`);
+check("B cannot list sessions for a course B doesn't have", !r.text.includes("Session 1"), r.status);
+
+r = await nobody("GET", "/api/cron/notes");
+check("the daily job refuses callers without the secret", r.status === 401, r.status);
+r = await call("GET", "/api/cron/notes", { headers: { Authorization: "Bearer not-the-secret" } });
+check("...and callers with a wrong one", r.status === 401, r.status);
+r = await nobody("POST", "/api/notes/refresh");
+check("looking for new classes needs a signed-in student", r.status === 401, r.status);
 
 // ── deleting an account erases it and leaves everyone else alone
 r = await B("DELETE", "/api/account", { confirm: "no" });

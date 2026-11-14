@@ -1,0 +1,408 @@
+{
+  "at": "2026-11-14T17:49:01.210Z",
+  "url": "https://youtube.com/live/VBkT6Z9RPcM",
+  "info": {
+    "courseTitle": "Economics Mastery with Ronak",
+    "instructor": "Ronak Pol",
+    "sessionTitle": "Session 2",
+    "sessionDate": "2026-11-13",
+    "durationMin": 102
+  },
+  "quality": {
+    "rubric": 2,
+    "score": 96,
+    "grade": "Excellent",
+    "parts": {
+      "faithfulness": 95,
+      "coverage": 98,
+      "structure": 88,
+      "clarity": 100,
+      "usefulness": 100
+    },
+    "checks": {
+      "numbers": {
+        "found": 32,
+        "total": 36
+      },
+      "figureRecall": {
+        "found": 10,
+        "total": 12
+      },
+      "names": {
+        "found": 38,
+        "total": 41
+      },
+      "coverage": {
+        "covered": 10,
+        "total": 10
+      },
+      "wordRatio": 0.153,
+      "structure": {
+        "passed": 7,
+        "total": 8,
+        "failed": [
+          "notes are 3-15% of the transcript length"
+        ]
+      }
+    },
+    "judge": {
+      "faithfulness": 5,
+      "clarity": 5,
+      "usefulness": 5,
+      "topics": [
+        {
+          "topic": "Classroom administration rules on eating and open-door attendance",
+          "status": "covered"
+        },
+        {
+          "topic": "Session overview and review quiz framing",
+          "status": "covered"
+        },
+        {
+          "topic": "Definition of Pareto optimality and economic efficiency vs zero-sum outcomes",
+          "status": "covered"
+        },
+        {
+          "topic": "Free trade role in maximizing aggregate societal welfare",
+          "status": "covered"
+        },
+        {
+          "topic": "Startup co-founder case study setup (40-hour work week, 5 features requirement)",
+          "status": "covered"
+        },
+        {
+          "topic": "Startup task time metrics (2h vs 8h coding; 1h vs 5h sales calls)",
+          "status": "covered"
+        },
+        {
+          "topic": "Evaluation of four work allocation options (A, B, C, D)",
+          "status": "covered"
+        },
+        {
+          "topic": "Optimal operational strategy outcome (Option B) for total output maximization",
+          "status": "covered"
+        },
+        {
+          "topic": "Absolute advantage framework and input time savings",
+          "status": "covered"
+        },
+        {
+          "topic": "Opportunity cost calculation per feature built vs sales calls forgone",
+          "status": "covered"
+        },
+        {
+          "topic": "Comparative advantage framework and relative productivity ratios",
+          "status": "covered"
+        },
+        {
+          "topic": "Aggregate productivity loss from allocating tasks by absolute advantage",
+          "status": "covered"
+        },
+        {
+          "topic": "Impact of cumulative 5% productivity gains on organizational success",
+          "status": "covered"
+        },
+        {
+          "topic": "Micro application: Apple US vs India hourly labor rates ($7 vs $0.70)",
+          "status": "covered"
+        },
+        {
+          "topic": "Unit labor cost comparison per phone ($3 India vs $30 US)",
+          "status": "covered"
+        },
+        {
+          "topic": "Device assembly yield per $1,000 labor spend (34 US vs 324 India)",
+          "status": "covered"
+        },
+        {
+          "topic": "Annual cost savings calculation for Apple ($6 billion across 250M devices)",
+          "status": "covered"
+        },
+        {
+          "topic": "Wage rate vs worker productivity threshold rule for job retention",
+          "status": "covered"
+        },
+        {
+          "topic": "Zero-sum vs positive-sum economic view of offshoring ($6.5B wage shift)",
+          "status": "covered"
+        },
+        {
+          "topic": "Global Value Chains (GVCs) definition and fragmentation logic",
+          "status": "covered"
+        },
+        {
+          "topic": "Human effort conservation and process specialization efficiency drive",
+          "status": "covered"
+        },
+        {
+          "topic": "iPhone supply chain scale (40 countries, 1200 supplier companies)",
+          "status": "covered"
+        },
+        {
+          "topic": "Multi-country component assembly example (Tata glass/chassis & Chinese magnets)",
+          "status": "covered"
+        },
+        {
+          "topic": "D2C founder 100 crore capital allocation case on core competencies",
+          "status": "covered"
+        },
+        {
+          "topic": "India iPhone assembly metrics and export expansion ($0 to $17B target $25B)",
+          "status": "covered"
+        },
+        {
+          "topic": "Global Capability Centers (GCCs) expansion rationale in India",
+          "status": "covered"
+        },
+        {
+          "topic": "Definition of tariffs and India's 200% duty on Pakistan imports",
+          "status": "covered"
+        },
+        {
+          "topic": "Economic arguments against import tariffs (prices, demand, distortions)",
+          "status": "covered"
+        },
+        {
+          "topic": "Infant Industry Argument and India pre-1991 trade protection policy",
+          "status": "covered"
+        },
+        {
+          "topic": "Export neutrality principle and duty drawback schemes (RODTEP)",
+          "status": "covered"
+        },
+        {
+          "topic": "Political economy of agricultural protectionism (40% workforce vs 18% GDP)",
+          "status": "covered"
+        },
+        {
+          "topic": "Consumer food price penalty from protecting underemployed farm workers",
+          "status": "covered"
+        },
+        {
+          "topic": "India annual job creation imperative (80 lakh net jobs/year) and export need",
+          "status": "covered"
+        },
+        {
+          "topic": "Trade-weighted tariff comparisons (India 10.7% vs China 1.5% vs Vietnam 7.9%)",
+          "status": "covered"
+        },
+        {
+          "topic": "Low-duty import entry shares (25% India vs 81% Vietnam under 2.5%)",
+          "status": "covered"
+        },
+        {
+          "topic": "MOOWR warehouse scheme mechanism for input duty deferral",
+          "status": "covered"
+        },
+        {
+          "topic": "Operational duty calculation distinction between MOOWR and SEZ zones",
+          "status": "covered"
+        },
+        {
+          "topic": "Multimeter case study duty rates (5.5% finished vs 9.5% direct components)",
+          "status": "covered"
+        },
+        {
+          "topic": "Multi-tier supply chain depth (12 direct parts relying on 1,400 intermediate inputs)",
+          "status": "covered"
+        },
+        {
+          "topic": "Failure of duty drawback/MOOWR schemes to penetrate deep intermediate tiers",
+          "status": "covered"
+        },
+        {
+          "topic": "Cascading unrecoverable 6% price penalty on Indian multimeter exports",
+          "status": "covered"
+        }
+      ],
+      "topicRecall": 100,
+      "unsupported": [],
+      "missing": [],
+      "comment": "The notes are exceptionally thorough, accurate, and perfectly capture every concept, figure, and case study from the lecture transcript."
+    },
+    "attempts": 1
+  },
+  "gold": {
+    "points": 49,
+    "covered": 37,
+    "partial": 6,
+    "missing": 6,
+    "recall": 82,
+    "missed": [
+      "Key distinction: comparative advantage (opportunity cost) vs. competitive advantage (market positioning)",
+      "Workers displaced by job moves find new roles at wages matching their productivity",
+      "Tariff structure is complex: 500+ rates, similar products taxed differently",
+      "Path forward: reduce tariffs on manufactured goods first, let manufacturing jobs absorb disguised agricultural unemployment",
+      "Result: iPhones exported to the US attract no tariff; iPhones sold in India do, because chips are imported",
+      "India's gain from this arrangement is employment only, not tariff revenue"
+    ],
+    "figures": {
+      "found": 15,
+      "total": 18,
+      "missing": [
+        "10",
+        "0.79",
+        "500"
+      ]
+    },
+    "extra": [
+      "Infant Industry Argument explanation and India's post-independence trade protection history up to 1991",
+      "Application of comparative advantage to a D2C founder allocating 100 crore rupees across logistics vs branding",
+      "Classroom administration policy on eating and open-door lecture attendance",
+      "Explanation of RODTEP (Remission of Duties and Taxes on Exported Products) for tax drawback",
+      "Specific GDP contribution of India's agricultural sector (18% of total GDP)"
+    ]
+  },
+  "notes": {
+    "title": "comparative Advantage, Global Value Chains, and Tariff Economics",
+    "recap": "This session explores how comparative advantage and opportunity cost dictate resource allocation for startup founders, global firms, and national trade policies. By examining micro-level examples like founder time splitting and corporate decisions like Apple's offshore assembly, the class demonstrates why specialization maximizes aggregate welfare. The lecture concludes with an analysis of tariff structures, contrasting economic efficiency with political protectionism, and illustrating how cascading import duties hinder manufacturing competitiveness.",
+    "sections": [
+      {
+        "heading": "Session 1 Review and Pareto Optimality",
+        "points": [
+          "Pareto optimality represents an outcome where it is impossible to make one person better off without making someone else worse off.",
+          "An outcome being economically efficient is distinct from zero-sum thinking, as free trade allows welfare and total output to be maximized.",
+          "So long as voluntary trade occurs without friction, outcomes remain efficient and overall societal health and utility are maximized.",
+          "Classroom administration rules allow eating during lectures provided students maintain cleanliness, alongside an open-door policy for non-disruptive attendance."
+        ]
+      },
+      {
+        "heading": "Case Study: Startup Co-Founder Work Allocation",
+        "points": [
+          "A startup team consisting of you and your co-founder Arjun each have 40 hours per week, with a deadline to ship 5 product features by Friday.",
+          "All remaining available hours beyond feature development are dedicated to conducting sales calls.",
+          "Building a feature takes you 2 hours, whereas Arjun requires a full 8-hour working day to build the same feature.",
+          "Executing a sales call takes you 1 hour, whereas Arjun requires 5 hours per sales call.",
+          "Four organizational split options were evaluated: A) 50/50 split, B) You do sales and Arjun does product, C) You do product and Arjun does sales, D) You do both roles.",
+          "The optimal operational strategy to maximize total outputs is option B, where you focus on sales calls and Arjun builds the features."
+        ]
+      },
+      {
+        "heading": "Absolute Advantage vs. Comparative Advantage Framework",
+        "points": [
+          "Absolute advantage evaluates who performs a task faster in absolute time terms, saving 6 hours per feature and 4 hours per sales call in your favor.",
+          "Opportunity cost measures what is given up to complete an action; for every feature built, you give up 2 sales calls, whereas Arjun gives up 1.6 sales calls.",
+          "Relative productivity shows you are 4 times more productive at feature coding (2 hours vs. 8 hours) but 5 times more productive at sales calls (1 hour vs. 5 hours).",
+          "Comparative advantage dictates that individuals and firms must specialize in activities where their relative productivity advantage is highest.",
+          "Focusing on absolute advantage instead of comparative advantage reduces aggregate total productivity across the organization.",
+          "A cumulative 5% incremental productivity gain across hundreds of operational decisions creates the structural margin between successful and unsuccessful companies."
+        ]
+      },
+      {
+        "heading": "Global Manufacturing Case: Apple US vs. India",
+        "points": [
+          "Global manufacturing decisions, such as Apple choosing between US and Indian assembly, rely directly on comparative advantage and opportunity cost.",
+          "Assuming baseline hourly labor costs of $7 in the US versus $0.70 (70 cents) in India, unit labor costs for assembly are dramatically lower in India.",
+          "Assuming 4 hours of assembly labor per device, the direct labor cost per phone equals approximately $3 in India compared to $30 in the US.",
+          "With $1,000 of dedicated labor expenditure, a manufacturer can produce 34 phones in the US versus 324 phones in India.",
+          "Across Apple's annual production volume of 250 million iPhones, shifting assembly to India generates roughly $6 billion in labor cost savings.",
+          "Employment remains in a geographic location only as long as worker productivity justifies the wage rate, unless added costs can be passed to consumers."
+        ]
+      },
+      {
+        "heading": "Zero-Sum vs. Positive-Sum Economics and Global Value Chains",
+        "points": [
+          "Zero-sum thinking assumes static equilibrium where off-shoring represents a net loss of $6.5 billion in American wages to Indian workers.",
+          "Positive-sum economics demonstrates that off-shoring lowers consumer prices globally while freeing up corporate capital to reinvest in higher-value economic sectors.",
+          "Global Value Chains (GVCs) fragment product supply chains into the smallest distinct processes across global geographies based on localized productivity.",
+          "Human baseline effort conservation naturally drives workers to optimize repetitive, single-process specialized operations for maximum efficiency.",
+          "An iPhone's manufacturing footprint spans 40 countries and 1,200 supplier companies to capture fractional cost savings per component.",
+          "For example, Tata manufactures aluminum back covers and glass in India, which are shipped to China to fit internal magnets, returned to India for chassis assembly, and finally delivered to Foxconn."
+        ]
+      },
+      {
+        "heading": "D2C Business Strategy and India's Manufacturing Expansion",
+        "points": [
+          "A direct-to-consumer (D2C) founder deploying 100 crore rupees must allocate capital based on comparative advantage, choosing core competency over building end-to-end logistics.",
+          "Founders specializing in branding and sales should outsource manufacturing and distribution to partners with lower opportunity costs in those operations.",
+          "Roughly 1 in 5 (20%) of global iPhones are currently assembled in India, with local installed manufacturing capacity targeted to reach 50%.",
+          "Indian iPhone export value expanded from near zero to $17 billion over six years, with projections expected to reach $25 billion annually.",
+          "Global Capability Centers (GCCs) expand in India because the country provides qualified technical talent at globally competitive opportunity costs."
+        ]
+      },
+      {
+        "heading": "Trade Policy Fundamentals and Tariff Debates",
+        "points": [
+          "Tariffs are explicit taxes levied by governments on imported goods and services, such as India's 200% import duty policy applied to Pakistan.",
+          "Opponents argue tariffs increase product prices, depress consumer demand, hinder free market efficiency, and distort fair global transaction pricing.",
+          "The Infant Industry Argument posits that emerging domestic sectors require temporary tariff protection until scaling enough to compete internationally.",
+          "India heavily relied on the infant industry model from independence until the 1991 economic reforms, maintaining import tariffs at or above 100%.",
+          "International trade conventions require export neutrality, supported by tax drawback programs like RODTEP (Remission of Duties and Taxes on Exported Products)."
+        ]
+      },
+      {
+        "heading": "Agricultural Protectionism and Political Economy Constraints",
+        "points": [
+          "Trade protection in agriculture is frequently driven by domestic political stability considerations rather than pure economic efficiency.",
+          "India's agricultural sector employs over 40% of the national labor force while generating only 18% of total Gross Domestic Product (GDP).",
+          "Agricultural tariffs force 60% of the non-agrarian population to pay higher prices for milk, meat, and grain to shield 40% of underemployed agricultural workers.",
+          "Exposing domestic agriculture to global free trade would lower consumer food prices but risk massive political turmoil and immediate rural unemployment.",
+          "State intervention routinely prioritizes political risk mitigation over standard microeconomic efficiency targets."
+        ]
+      },
+      {
+        "heading": "India's Employment Target and Tariff Architecture",
+        "points": [
+          "India faces a structural employment imperative to generate 80 lakh (8 million) net new jobs per year over the next decade.",
+          "Because domestic consumption cannot absorb this additional output, surplus industrial production must be formatted for export markets.",
+          "India's average trade-weighted tariff stands at 10.7% (excluding FTAs), compared to 1.5% in China and 7.9% in Vietnam.",
+          "Only 25% of Indian imports enter under tariffs below 2.5%, whereas 81% of Vietnamese imports qualify for duties under 2.5%.",
+          "Under MOOWR (Manufacture and Other Operations in Warehouse Regulations), units defer tariffs on imported inputs within customs-bonded facilities.",
+          "Unlike MOOWR units which tax raw materials upon domestic clearing, Special Economic Zones (SEZ) calculate duty rates based on the finished product value."
+        ]
+      },
+      {
+        "heading": "Case Study: Cascading Tariffs in Multimeter Manufacturing",
+        "points": [
+          "A standard electronic multimeter faces a 5.5% finished-goods import duty in India, while its raw direct components face an average duty of 9.5%.",
+          "Manufacturing a multimeter requires 12 direct components, which rely upstream on 1,400 intermediate inputs and raw metals across the supply chain.",
+          "Duty drawback policies and MOOWR bond protections fail to penetrate deep multi-tiered supply chains of raw materials and intermediate parts.",
+          "Compounding tariff duties across primary and secondary inputs add an unrecoverable 6% price premium on Indian-built multimeters relative to global peers.",
+          "Uncompetitive intermediate input tariffs systematically prevent domestic industrial manufacturers from competing in export markets."
+        ]
+      }
+    ],
+    "keyTerms": [
+      {
+        "term": "Pareto Optimality",
+        "meaning": "An economic state where resources are allocated such that no individual can be made better off without making someone else worse off."
+      },
+      {
+        "term": "Absolute Advantage",
+        "meaning": "The capability of an individual, firm, or country to produce a greater quantity of a good or service using fewer total inputs or time than competitors."
+      },
+      {
+        "term": "Comparative Advantage",
+        "meaning": "The ability to produce a specific good or service at a lower opportunity cost relative to trade partners or alternative tasks."
+      },
+      {
+        "term": "Opportunity Cost",
+        "meaning": "The value of the next best alternative forgone when making a decision between mutually exclusive choices."
+      },
+      {
+        "term": "Global Value Chain (GVC)",
+        "meaning": "A geographically dispersed supply chain where product creation is fragmented across multiple countries to exploit localized cost and productivity advantages."
+      },
+      {
+        "term": "Infant Industry Argument",
+        "meaning": "An economic rationale advocating temporary tariffs or trade barriers to protect developing domestic industries until they achieve competitive scale."
+      },
+      {
+        "term": "MOOWR Scheme",
+        "meaning": "Manufacture and Other Operations in Warehouse Regulations; an Indian customs procedure allowing duty deferral on imported capital goods and raw materials used in bonded facilities."
+      },
+      {
+        "term": "Domestic Tariff Area (DTA)",
+        "meaning": "The main standard customs territory of a nation outside of duty-free bonded zones like SEZs or MOOWR facilities."
+      }
+    ],
+    "nextSteps": [],
+    "revisionQuestions": [
+      "Why should a co-founder with an absolute advantage in both feature coding and sales calls still delegate feature building based on comparative advantage?",
+      "How does Apple save approximately $6 billion annually by assembling 250 million iPhones in India rather than the United States?",
+      "What is the key operational distinction between MOOWR units and Special Economic Zones (SEZ) regarding how customs duties are calculated?",
+      "Why does India protect its agricultural sector with high tariffs despite the resulting economic inefficiencies for 60% of its population?",
+      "How do cascading tariffs on 1,400 intermediate components create an unrecoverable 6% price penalty on Indian-made multimeters in global export markets?"
+    ]
+  }
+}

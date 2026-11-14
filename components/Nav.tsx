@@ -9,6 +9,7 @@ import {
   BookOpen,
   Brain,
   Users,
+  NotebookText,
   TrendingUp,
   CalendarDays,
   ClipboardList,
@@ -31,6 +32,7 @@ const PRIMARY: Item[] = [
   { href: "/plan", label: "Plan", icon: ListChecks },
   { href: "/insights", label: "Growth", icon: TrendingUp },
   { href: "/subjects", label: "Subjects", icon: BookOpen },
+  { href: "/notes", label: "Notes", icon: NotebookText },
   { href: "/memory", label: "Memory", icon: Brain },
   { href: "/together", label: "Study together", icon: Users },
 ];
@@ -42,7 +44,7 @@ const MANAGE: Item[] = [
 
 // Four everyday destinations live in the bottom bar; everything else sits one tap away in "More".
 const MOBILE_TABS = PRIMARY.filter((i) => ["/", "/plan", "/insights", "/memory"].includes(i.href));
-const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects", "/together"].includes(i.href)), ...MANAGE];
+const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects", "/notes", "/together"].includes(i.href)), ...MANAGE];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 

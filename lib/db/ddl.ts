@@ -61,5 +61,14 @@ export const MIGRATIONS: string[][] = [
     "CREATE INDEX \"study_buddies_requester_idx\" ON \"study_buddies\" USING btree (\"requester_id\",\"status\");",
     "CREATE INDEX \"study_buddies_addressee_idx\" ON \"study_buddies\" USING btree (\"addressee_id\",\"status\");",
     "CREATE UNIQUE INDEX \"together_one_active_idx\" ON \"together_sessions\" USING btree (\"buddy_id\") WHERE status = 'ACTIVE';"
+  ],
+  [
+    "CREATE TABLE \"class_notes\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"recording_id\" text NOT NULL,\n\t\"course_id\" text NOT NULL,\n\t\"course_title\" text NOT NULL,\n\t\"term\" text,\n\t\"instructor\" text,\n\t\"session_title\" text NOT NULL,\n\t\"session_date\" text,\n\t\"youtube_url\" text NOT NULL,\n\t\"status\" text DEFAULT 'PENDING' NOT NULL,\n\t\"attempts\" integer DEFAULT 0 NOT NULL,\n\t\"next_attempt_at\" text,\n\t\"last_error\" text,\n\t\"working_since\" text,\n\t\"transcript_chars\" integer,\n\t\"duration_min\" integer,\n\t\"notes\" jsonb,\n\t\"quality_score\" integer,\n\t\"quality_grade\" text,\n\t\"quality\" jsonb,\n\t\"generated_at\" text,\n\t\"created_at\" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') NOT NULL,\n\t\"updated_at\" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') NOT NULL,\n\tCONSTRAINT \"class_notes_recording_id_unique\" UNIQUE(\"recording_id\")\n);",
+    "CREATE INDEX \"class_notes_course_idx\" ON \"class_notes\" USING btree (\"course_id\",\"session_date\");",
+    "CREATE INDEX \"class_notes_status_idx\" ON \"class_notes\" USING btree (\"status\",\"next_attempt_at\");"
+  ],
+  [
+    "ALTER TABLE \"class_notes\" ADD COLUMN \"deck_text\" text;",
+    "ALTER TABLE \"class_notes\" ADD COLUMN \"deck_name\" text;"
   ]
 ];

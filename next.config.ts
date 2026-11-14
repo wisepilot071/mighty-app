@@ -33,6 +33,14 @@ const nextConfig: NextConfig = {
           ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
         ],
       },
+      // the one thing allowed in a frame: a note's PDF, shown inside this app's own Notes page
+      {
+        source: "/api/notes/:id/pdf",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       // student data must never be cached by a browser or shared cache
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];

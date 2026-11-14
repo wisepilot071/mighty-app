@@ -21,7 +21,25 @@ async function student(label: string, hidden = false) {
   const [topic] = await db.insert(schema.topics).values({ subjectId: subject.id, name: `${label} secret topic` }).returning();
   const [task] = await db.insert(schema.tasks).values({ userId: user.id, subjectId: subject.id, topicId: topic.id, title: `${label} secret task`, deadline: "2099-01-01" }).returning();
   const [event] = await db.insert(schema.calendarEvents).values({ userId: user.id, date: "2099-01-01", title: `${label} secret event`, startTime: "10:00", endTime: "11:00", confirmed: false }).returning();
-  return { id: user.id, slug: user.slug, cookie, expiredCookie, sessionHash: sha256(cookie), subjectId: subject.id, topicId: topic.id, taskId: task.id, eventId: event.id, subjectName: subject.name, taskTitle: task.title };
+  // a Nexus course this student has, with one finished set of class notes
+  const courseId = `course-${label}-${randomToken(4)}`;
+  await db.insert(schema.subjects).values({ userId: user.id, nexusCourseId: courseId, term: "Term 2", name: `${label} notes course`, priority: "P2" });
+  const [note] = await db
+    .insert(schema.classNotes)
+    .values({
+      recordingId: `rec-${label}-${randomToken(6)}`,
+      courseId,
+      courseTitle: `${label} notes course`,
+      sessionTitle: "Session 1",
+      sessionDate: "2099-01-01",
+      youtubeUrl: "https://youtube.com/watch?v=aaaaaaaaaaa",
+      status: "READY",
+      notes: { title: `${label} class title`, recap: "A short recap of the class.", sections: [{ heading: "A topic", points: ["A point made in class."] }], keyTerms: [{ term: "Term", meaning: "Meaning" }], nextSteps: [], revisionQuestions: ["A question?"] },
+      qualityScore: 90,
+      qualityGrade: "Excellent",
+    })
+    .returning();
+  return { id: user.id, courseId, noteId: note.id, slug: user.slug, cookie, expiredCookie, sessionHash: sha256(cookie), subjectId: subject.id, topicId: topic.id, taskId: task.id, eventId: event.id, subjectName: subject.name, taskTitle: task.title };
 }
 
 async function main() {

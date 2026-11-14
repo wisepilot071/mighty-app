@@ -335,3 +335,45 @@ export const togetherJoins = pgTable(
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.userId] })]
 );
+
+/**
+ * Class notes built from the YouTube recording of each class. One row per recording, shared by everyone who is
+ * enrolled in that course: the notes come from the class itself and hold nothing personal. A student can open a row
+ * only when the course is one of their own subjects (see lib/notes/access.ts).
+ */
+export const classNotes = pgTable(
+  "class_notes",
+  {
+    id: id(),
+    /** Nexus recording id: the natural key, so the same class is never processed twice. */
+    recordingId: text("recording_id").notNull().unique(),
+    courseId: text("course_id").notNull(),
+    courseTitle: text("course_title").notNull(),
+    term: text("term"),
+    instructor: text("instructor"),
+    sessionTitle: text("session_title").notNull(),
+    /** YYYY-MM-DD */
+    sessionDate: text("session_date"),
+    youtubeUrl: text("youtube_url").notNull(),
+    /** PENDING = queued, WORKING = being written, WAITING = no captions yet, READY, REVIEW = written but below the quality bar, FAILED */
+    status: text("status").notNull().default("PENDING"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: text("next_attempt_at"),
+    lastError: text("last_error"),
+    workingSince: text("working_since"),
+    /** The text of the instructor's slide deck for this class, when one has been attached. Used as the authority for spellings, figures and structure. */
+    deckText: text("deck_text"),
+    deckName: text("deck_name"),
+    transcriptChars: integer("transcript_chars"),
+    durationMin: integer("duration_min"),
+    /** The written notes (see lib/notes/types.ts). */
+    notes: jsonb("notes"),
+    /** 0-100, and the breakdown behind it (lib/notes/quality.ts). */
+    qualityScore: integer("quality_score"),
+    qualityGrade: text("quality_grade"),
+    quality: jsonb("quality"),
+    generatedAt: text("generated_at"),
+    ...timestamps,
+  },
+  (t) => [index("class_notes_course_idx").on(t.courseId, t.sessionDate), index("class_notes_status_idx").on(t.status, t.nextAttemptAt)]
+);

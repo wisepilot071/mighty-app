@@ -15,6 +15,20 @@
       "when": 1794658177455,
       "tag": "0001_together",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794676945574,
+      "tag": "0002_overconfident_nomad",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794678672012,
+      "tag": "0003_overjoyed_proteus",
+      "breakpoints": true
     }
   ]
 }

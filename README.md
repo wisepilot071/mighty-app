@@ -50,6 +50,24 @@ To change the schema: edit `lib/db/schema.ts`, then `npm run db:ddl` (generates 
 | `GEMINI_API_KEY` | Study Copilot and calendar screenshot reading. |
 | `MESA_MCP_URL` | Nexus MCP endpoint. |
 
+## Class notes
+
+Every course in a student's current term gets notes for each recorded class, shown under **Notes** with a PDF to read in the page and download (one class, or a whole subject in one file).
+
+How they are made:
+
+1. A student's own Nexus token is used to read the **Class Recordings** of the courses they are enrolled in this term. Each recording is a YouTube link.
+2. The captions are fetched (`lib/notes/transcript.ts`). A slide deck can be attached for a class (`lib/notes/deck.ts`); it is used for the exact spelling of terms and figures.
+3. The notes are written (`lib/notes/generate.ts`), then scored (`lib/notes/quality.ts`). Below 80 they are rewritten with the reviewer's complaints; the best attempt is kept. Anything under 60 is never shown to students.
+4. Notes are stored once per class and shared by everyone in the course. A student can open a class's notes only through a course they have.
+5. A daily job (`vercel.json`, `/api/cron/notes`, protected by `CRON_SECRET`) looks for new recordings and writes what is waiting. Opening Notes does the same for that student's courses.
+
+**The quality score (out of 100)** mixes checks that need no AI (figures and names in the notes were really said in class, every tenth of the class is represented, recurring figures are kept, sensible shape) with a separate reviewer that lists the class's own topics and marks each as covered, partly covered or missing. Grades: Excellent 85+, Good 75+, Fair 60+. See the top of `lib/notes/quality.ts`.
+
+**Benchmark:** `scripts/notes-benchmark.ts` writes notes for a real recording and compares them with a hand-written reference (`benchmarks/gold/`, kept out of the repo). Results and what they showed are in `benchmarks/README.md`.
+
+Decks: Nexus gives only the deck's file name, not its contents, so decks are attached by hand: `npx tsx scripts/notes-deck.ts --course "Economics" --session "Session 1" "<deck.pdf>"`.
+
 ## Not included yet
 
 Telegram alerts need a per-student link (a code the student sends to the bot) and a scheduled job; the old single-user
