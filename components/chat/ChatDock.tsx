@@ -1,12 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, RotateCcw, X } from "lucide-react";
 import clsx from "clsx";
 import { Avatar } from "../Avatar";
 import { Markdown } from "./Markdown";
 import { IconButton } from "../ui";
+import { Owl } from "../Owl";
+import { MASCOT_NAME } from "../Brand";
 import { LibraryScene } from "../scene/LibraryScene";
 
 interface Msg {
@@ -120,10 +121,10 @@ export function ChatDock({ slug, name, avatar }: { slug: string; name: string; a
           className="animate-glow group fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-[45] flex items-center gap-2 rounded-full bg-[var(--rail)] p-1.5 pr-4 shadow-2 ring-1 ring-white/10 transition-transform duration-200 hover:scale-105 active:scale-95 md:bottom-6 md:right-6"
         >
           <span className="animate-bob relative block">
-            <Image src="/logo.jpg" alt="" width={44} height={44} className="size-11 rounded-full ring-2 ring-[#ffe14d]" />
+            <Owl size={46} />
             {unread && <span className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full bg-[var(--hero-to)] ring-2 ring-[var(--rail)]" aria-label="New reply" />}
           </span>
-          <span className="text-small font-medium text-white">Ask Mighty</span>
+          <span className="text-small font-bold text-white">Ask {MASCOT_NAME}</span>
         </button>
       )}
 
@@ -136,7 +137,7 @@ export function ChatDock({ slug, name, avatar }: { slug: string; name: string; a
           <header className="tile-ink scene-banner !rounded-none flex items-center gap-3 px-4 py-3" data-daypart="night">
             <LibraryScene kind="reading" className="scene-art opacity-60" />
             <span className="animate-bob block">
-              <Image src="/logo.jpg" alt="" width={40} height={40} className="size-10 rounded-full ring-2 ring-[#ffe14d]" />
+              <Owl size={42} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-h3 leading-tight">Study Copilot</p>
@@ -150,7 +151,7 @@ export function ChatDock({ slug, name, avatar }: { slug: string; name: string; a
             {empty && (
               <div className="animate-enter">
                 <div className="flex items-start gap-2.5">
-                  <Image src="/logo.jpg" alt="" width={28} height={28} className="mt-0.5 size-7 shrink-0 rounded-full ring-1 ring-[#ffe14d]" />
+                  <Owl size={30} className="mt-0.5" />
                   <div className="rounded-2xl rounded-tl-sm bg-sunken px-3.5 py-2.5 text-small">
                     Hi {name}! Ask me about your marks, attendance, schedule, free time, deadlines, mentors, or what to do first. I read your real data, and I&apos;ll say so when something isn&apos;t available.
                   </div>
@@ -173,7 +174,7 @@ export function ChatDock({ slug, name, avatar }: { slug: string; name: string; a
                 </div>
               ) : (
                 <div key={m.id} className="animate-pop flex items-start gap-2.5">
-                  <Image src="/logo.jpg" alt="" width={28} height={28} className="mt-0.5 size-7 shrink-0 rounded-full ring-1 ring-[#ffe14d]" />
+                  <Owl size={30} className="mt-0.5" />
                   <div className="min-w-0 max-w-[88%]">
                     <div className={clsx("rounded-2xl rounded-tl-sm px-3.5 py-2.5", m.error ? "border border-danger/30 bg-danger/5 text-small text-fg" : "bg-sunken")}>
                       {m.error ? <p>{m.content}</p> : <Markdown text={m.content} />}
@@ -186,8 +187,8 @@ export function ChatDock({ slug, name, avatar }: { slug: string; name: string; a
             )}
 
             {loading && (
-              <div className="animate-pop flex items-center gap-2.5" role="status" aria-label="Mighty is thinking">
-                <Image src="/logo.jpg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-full ring-1 ring-[#ffe14d]" />
+              <div className="animate-pop flex items-center gap-2.5" role="status" aria-label={`${MASCOT_NAME} is thinking`}>
+                <Owl size={30} />
                 <div className="flex gap-1.5 rounded-2xl rounded-tl-sm bg-sunken px-4 py-3">
                   {[0, 1, 2].map((i) => <span key={i} className="animate-bob size-2 rounded-full bg-fg-3" style={{ animationDelay: `${i * 0.18}s` }} />)}
                 </div>

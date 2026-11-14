@@ -87,7 +87,7 @@ export function Nav({ account }: { account: React.ReactNode }) {
     <>
       {/* Desktop sidebar */}
       <nav aria-label="Main" className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-[var(--rail)] px-3 py-5 md:flex">
-        <Link href="/" className="mb-7 rounded-lg px-2" aria-label="Mighty App home">
+        <Link href="/" className="mb-7 rounded-lg px-2" aria-label="StudyNest home">
           <Brand size={34} tone="light" />
         </Link>
         <div className="flex flex-col gap-0.5">

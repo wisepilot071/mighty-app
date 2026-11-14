@@ -1,61 +1,57 @@
-"use client";
-
-import { useRef, type ReactNode } from "react";
-
-// Deterministic "random" so server and client render the exact same stars.
-const STARS = (() => {
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  return Array.from({ length: 46 }, () => ({
-    x: rnd() * 100,
-    y: rnd() * 100,
-    s: 1 + rnd() * 2.6,
-    t: 2 + rnd() * 3.5,
-    d: rnd() * 4,
-  }));
-})();
+import type { ReactNode } from "react";
 
 const BLOBS = [
-  { c: "#4fd8a8", x: "-8%", y: "-10%", s: "34rem", t: "19s" },
-  { c: "#f0568f", x: "62%", y: "-14%", s: "30rem", t: "23s" },
-  { c: "#a98be0", x: "70%", y: "58%", s: "36rem", t: "27s" },
-  { c: "#ff8a5b", x: "-12%", y: "62%", s: "28rem", t: "21s" },
+  { c: "#ffe08a", x: "-10%", y: "-12%", s: "34rem", t: "21s" },
+  { c: "#fad2d6", x: "64%", y: "-14%", s: "30rem", t: "25s" },
+  { c: "#cbebdc", x: "68%", y: "56%", s: "36rem", t: "29s" },
+  { c: "#cfe3fa", x: "-14%", y: "60%", s: "30rem", t: "23s" },
 ];
 
-/** Full-screen night-sky stage. The spotlight follows the pointer without re-rendering React. */
-export function Stage({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+// Small confetti-like shapes scattered around, in the brand colours. Fixed positions, so server and browser agree.
+const SHAPES: { x: number; y: number; k: "star" | "dot" | "plus"; c: string; s: number; d: number }[] = [
+  { x: 6, y: 14, k: "star", c: "#ffb800", s: 22, d: 0 },
+  { x: 91, y: 10, k: "dot", c: "#1060c9", s: 12, d: 1.2 },
+  { x: 14, y: 78, k: "plus", c: "#17b26a", s: 20, d: 0.6 },
+  { x: 86, y: 70, k: "star", c: "#e5455f", s: 18, d: 1.8 },
+  { x: 47, y: 6, k: "dot", c: "#ffb800", s: 10, d: 2.4 },
+  { x: 95, y: 40, k: "plus", c: "#1060c9", s: 16, d: 0.3 },
+  { x: 3, y: 46, k: "dot", c: "#e5455f", s: 11, d: 1.5 },
+  { x: 60, y: 92, k: "star", c: "#17b26a", s: 18, d: 2.1 },
+];
 
+function Shape({ k, c, s }: { k: "star" | "dot" | "plus"; c: string; s: number }) {
+  if (k === "dot") return <span className="block rounded-full" style={{ width: s, height: s, background: c }} />;
+  if (k === "plus")
+    return (
+      <svg width={s} height={s} viewBox="0 0 20 20" aria-hidden>
+        <path d="M10 2v16M2 10h16" stroke={c} strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    );
   return (
-    <div
-      ref={ref}
-      onPointerMove={(e) => {
-        const el = ref.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        el.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
-      className="relative min-h-screen overflow-clip bg-[#0b0f1a] text-white"
-      style={{ ["--mx" as string]: "50%", ["--my" as string]: "35%" }}
-    >
+    <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z" fill={c} />
+    </svg>
+  );
+}
+
+/** A warm cream "stage" with soft pastel blobs and drifting confetti, used behind login and setup. */
+export function Stage({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative min-h-screen overflow-clip bg-cream text-ink">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {BLOBS.map((b, i) => (
           <span
             key={i}
-            className="animate-blob absolute rounded-full opacity-30 blur-[90px]"
+            className="animate-blob absolute rounded-full opacity-70 blur-[70px]"
             style={{ background: b.c, left: b.x, top: b.y, width: b.s, height: b.s, ["--t" as string]: b.t, animationDelay: `${-i * 4}s` }}
           />
         ))}
-        {STARS.map((s, i) => (
-          <span
-            key={i}
-            className="animate-twinkle absolute rounded-full bg-white"
-            style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, ["--t" as string]: `${s.t}s`, ["--d" as string]: `${s.d}s` }}
-          />
+        <span className="absolute inset-0 opacity-60" style={{ backgroundImage: "radial-gradient(#e8d6b0 1.3px, transparent 1.3px)", backgroundSize: "26px 26px" }} />
+        {SHAPES.map((s, i) => (
+          <span key={i} className="animate-float absolute opacity-80" style={{ left: `${s.x}%`, top: `${s.y}%`, animationDelay: `${-s.d}s` }}>
+            <Shape k={s.k} c={s.c} s={s.s} />
+          </span>
         ))}
-        <span className="absolute inset-0" style={{ background: "radial-gradient(34rem circle at var(--mx) var(--my), rgb(79 216 168 / 0.16), transparent 60%)" }} />
-        <span className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
       </div>
       <div className="relative z-10">{children}</div>
     </div>

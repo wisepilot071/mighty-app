@@ -84,7 +84,7 @@ export function PrioritiesCard({ subjects }: { subjects: PrioritySubject[] }) {
                     onClick={() => choose(s.id, c.value)}
                     className={clsx(
                       "min-h-9 rounded-full px-3.5 text-caption font-medium transition-all duration-150 disabled:opacity-60",
-                      prio[s.id] === c.value ? (c.value === "P0" ? "bg-[#ffd24d] text-[#2b2100] shadow-1" : c.value === "P1" ? "bg-[#f0568f] text-white shadow-1" : "bg-surface text-fg shadow-1") : "text-fg-2 hover:bg-surface/70"
+                      prio[s.id] === c.value ? (c.value === "P0" ? "bg-sun text-[#3b2a00] shadow-1" : c.value === "P1" ? "bg-ocean text-white shadow-1" : "bg-surface text-fg shadow-1") : "text-fg-2 hover:bg-surface/70"
                     )}
                   >
                     {c.label}

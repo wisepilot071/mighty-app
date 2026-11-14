@@ -1,6 +1,6 @@
-# Mighty App
+# StudyNest
 
-A personal study planner for Mesa students. A student pastes their own Nexus token once; Mighty reads **their** courses,
+A personal study planner for Mesa students. A student pastes their own Nexus token once; StudyNest reads **their** courses,
 timetable, deadlines and marks and builds a planner that is private to them.
 
 - Capacity-aware daily planner: free time after classes, protected breaks and a buffer.
@@ -55,3 +55,10 @@ To change the schema: edit `lib/db/schema.ts`, then `npm run db:ddl` (generates 
 Telegram alerts need a per-student link (a code the student sends to the bot) and a scheduled job; the old single-user
 bot was removed rather than left able to message the wrong person. The two-person "Duo" page was removed too: it showed
 one profile to another, which this design does not allow.
+
+## Look and feel
+
+StudyNest uses a warm cream, sunshine-yellow, ocean-blue and leaf-green palette (tokens at the top of `app/globals.css`),
+the Nunito display font, chunky buttons (`.btn-chunky`) and thick-bordered cards (`.nest-card`). The mascot is Nesty the
+owl, drawn in `components/Owl.tsx`. The app name lives in one place: `APP_NAME` and `MASCOT_NAME` in `components/Brand.tsx`
+(plus the page title in `app/layout.tsx`).

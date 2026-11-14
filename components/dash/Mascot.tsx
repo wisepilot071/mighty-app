@@ -1,10 +1,11 @@
 "use client";
 
-import Image from "next/image";
+import { Owl } from "../Owl";
+import { MASCOT_NAME } from "../Brand";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * The Mighty mascot. It floats gently, hops when you tap it, and hops again whenever
+ * Nesty, the StudyNest owl. It floats gently, hops when you tap it, and hops again whenever
  * something is celebrated anywhere in the app (finishing a task, a focus session, a high-five).
  */
 export function Mascot({ lines }: { lines: string[] }) {
@@ -36,11 +37,11 @@ export function Mascot({ lines }: { lines: string[] }) {
         setCheer(null);
         setI((n) => n + 1);
       }}
-      aria-label="Mighty says something new"
+      aria-label={`${MASCOT_NAME} says something new`}
       className="group flex items-center gap-3 rounded-full text-left"
     >
       <span key={hop} className={hop > 0 ? "animate-hop" : "animate-bob"} style={{ display: "inline-block" }}>
-        <Image src="/logo.jpg" alt="" width={56} height={56} priority className="size-14 rounded-full ring-2 ring-[#ffe14d] shadow-[0_6px_16px_rgb(255_200_0/0.35)]" />
+        <Owl size={60} className="drop-shadow-[0_6px_10px_rgb(255_184_0/0.35)]" />
       </span>
       <span key={text} className="animate-pop relative max-w-[16rem] rounded-2xl rounded-bl-sm bg-surface px-3.5 py-2 text-small shadow-1 ring-1 ring-border sm:max-w-sm" aria-live="polite">
         {text}

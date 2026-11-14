@@ -96,7 +96,7 @@ export function ConnectionCard({ info }: { info: ConnectionInfo }) {
           <div>
             <h2 className="text-h2">Nexus connection</h2>
             <p className="text-small text-fg-2">
-              {info.connected ? "Connected. Mighty reads only your own Nexus data." : "Not connected. Add your token to load your courses and timetable."}
+              {info.connected ? "Connected. StudyNest reads only your own Nexus data." : "Not connected. Add your token to load your courses and timetable."}
             </p>
           </div>
         </div>
