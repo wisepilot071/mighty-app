@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { Stage } from "@/components/onboarding/Stage";
 import { Journey } from "@/components/onboarding/Journey";
 import { DAY_MAX, DAY_MIN, DayTrack } from "@/components/onboarding/DayTrack";
-import { Owl } from "@/components/Owl";
+import { StudyLoader } from "@/components/StudyLoader";
 import { MASCOT_NAME } from "@/components/Brand";
 import { SubjectIcon } from "@/components/SubjectIcon";
 import { celebrate, CountUp } from "@/components/dash/fx";
@@ -31,6 +31,9 @@ const CHOICES: { value: Choice; label: string; hint: string }[] = [
   { value: "P2", label: "Normal", hint: "Planned as usual" },
 ];
 const MAX_FOCUS = 3;
+
+const NEXUS_MESSAGES = ["Opening your Nexus", "Counting your courses", "Finding this term's timetable", "Spotting your deadlines", "Lining up your subjects"];
+const BUILD_MESSAGES = ["Stacking up your books", "Pulling up chairs for your study group", "Hitting the books", "Putting your classes on the calendar", "Placing your focus subjects first"];
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const snap = (v: number) => Math.round(v / 15) * 15;
@@ -150,9 +153,8 @@ export function OnboardingFlow({ name }: { name: string }) {
               <div>
                 <h2 className={H2}>Your courses this term</h2>
                 {!subjects && !loadError && (
-                  <div className="flex flex-col items-center py-10 text-center" role="status" aria-live="polite">
-                    <span className="animate-bob"><Owl size={84} /></span>
-                    <p className="mt-4 text-small font-semibold text-ink-2">Reading your courses, timetable and deadlines from Nexus…</p>
+                  <div className="py-2">
+                    <StudyLoader compact messages={NEXUS_MESSAGES} />
                   </div>
                 )}
                 {loadError && (
@@ -339,18 +341,17 @@ export function OnboardingFlow({ name }: { name: string }) {
         </div>
       </div>
 
-      {/* liftoff: a circle of colour grows from the button and takes over the screen */}
+      {/* liftoff: a circle of colour grows from the button, then the study scenes keep you company */}
       {launch && (
         <div
-          role="status"
-          aria-live="polite"
-          className="animate-launch fixed inset-0 z-[200] flex flex-col items-center justify-center gap-5 text-center text-white"
-          style={{ background: "linear-gradient(135deg, #1060c9, #0b3f8f)", ["--lx" as string]: `${launch.x}px`, ["--ly" as string]: `${launch.y}px` }}
+          className="animate-launch fixed inset-0 z-[200] overflow-y-auto bg-cream"
+          style={{ ["--lx" as string]: `${launch.x}px`, ["--ly" as string]: `${launch.y}px` }}
         >
-          <span className="animate-hop inline-block [animation-iteration-count:infinite]">
-            <Owl size={128} />
-          </span>
-          <p className="text-h1 font-extrabold">Building your first plan…</p>
+          <Stage>
+            <div className="flex min-h-screen items-center justify-center px-4 py-10">
+              <StudyLoader title="Building your first plan" messages={BUILD_MESSAGES} />
+            </div>
+          </Stage>
         </div>
       )}
     </Stage>

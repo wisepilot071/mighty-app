@@ -612,3 +612,31 @@ textarea {
 .owl-eye { transform-box: fill-box; transform-origin: center; animation: owl-blink 5.5s infinite; }
 @keyframes owl-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
 @media (prefers-reduced-motion: reduce) { .owl-eye { animation: none; } }
+
+/* ── StudyNest loader: little animated study scenes ───────────── */
+@keyframes ld-drop { 0% { transform: translateY(-80px); opacity: 0; } 50% { opacity: 1; } 62% { transform: translateY(7px); } 78% { transform: translateY(-3px); } 100% { transform: translateY(0); opacity: 1; } }
+.ld-drop { opacity: 0; animation: ld-drop 0.75s cubic-bezier(0.3, 1.2, 0.4, 1) forwards; animation-delay: var(--d, 0s); }
+@keyframes ld-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(-3deg); } }
+.ld-bob { transform-box: fill-box; transform-origin: center bottom; animation: ld-bob 1.7s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes ld-draw { to { stroke-dashoffset: 0; } }
+.ld-draw { stroke-dasharray: var(--len, 200); stroke-dashoffset: var(--len, 200); animation: ld-draw var(--t, 0.55s) ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes ld-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.ld-pop { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ld-pop 0.5s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes ld-bubble { 0%, 100% { transform: scale(0); opacity: 0; } 12%, 68% { transform: scale(1); opacity: 1; } 82% { transform: scale(0); opacity: 0; } }
+.ld-bubble { transform-box: fill-box; transform-origin: center bottom; animation: ld-bubble 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes ld-write { 0%, 100% { transform: translateX(0); } 50% { transform: translate(15px, -2px); } }
+.ld-write { animation: ld-write 1s ease-in-out infinite; }
+@keyframes ld-flip { 0% { transform: scaleX(1); opacity: 1; } 55% { transform: scaleX(-1); opacity: 1; } 80% { transform: scaleX(-1); opacity: 0; } 100% { transform: scaleX(1); opacity: 0; } }
+.ld-flip { transform-box: view-box; transform-origin: 125px 0; animation: ld-flip 2.6s ease-in-out infinite; }
+@keyframes ld-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
+.ld-glow { animation: ld-glow 2.4s ease-in-out infinite; }
+@keyframes ld-arrow { 0% { transform: translate(120px, -90px); opacity: 0; } 30% { opacity: 1; } 58% { transform: translate(0, 0); } 66% { transform: translate(5px, -3px); } 76%, 100% { transform: translate(0, 0); opacity: 1; } }
+.ld-arrow { animation: ld-arrow 3.4s ease-in infinite; }
+@keyframes ld-hit { 0%, 56% { transform: scale(0); opacity: 0; } 64% { transform: scale(1.5); opacity: 1; } 86%, 100% { transform: scale(0); opacity: 0; } }
+.ld-hit { transform-box: fill-box; transform-origin: center; animation: ld-hit 3.4s ease-out infinite; }
+@keyframes ld-spin { to { transform: rotate(360deg); } }
+.ld-spin { transform-box: view-box; transform-origin: var(--o, 50% 50%); animation: ld-spin 4s linear infinite; }
+@keyframes ld-fill { from { width: 6%; } to { width: 94%; } }
+.ld-fill { animation: ld-fill 16s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+@keyframes ld-shine { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+.ld-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent); animation: ld-shine 1.4s ease-in-out infinite; }
