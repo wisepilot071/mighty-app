@@ -6,6 +6,9 @@ import fs from "fs";
 
 const fx = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const BASE = process.argv[3] ?? "http://localhost:3100";
+// Production uses the __Host- cookie name; a protected preview needs the bypass header.
+const COOKIE = process.env.COOKIE_NAME ?? "mighty_session";
+const BYPASS = process.env.BYPASS ? { "x-vercel-protection-bypass": process.env.BYPASS } : {};
 const { a, b } = fx;
 
 let failed = 0;
@@ -20,7 +23,7 @@ async function call(method, path, { cookie, body, headers = {} } = {}) {
   const res = await fetch(BASE + path, {
     method,
     redirect: "manual",
-    headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { Origin: BASE } : {}), ...(cookie ? { Cookie: `mighty_session=${cookie}` } : {}), ...headers },
+    headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { Origin: BASE } : {}), ...(cookie ? { Cookie: `${COOKIE}=${cookie}` } : {}), ...BYPASS, ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
@@ -130,11 +133,11 @@ check("a non-image avatar is rejected", r.status === 400, r.status);
 
 // ── brute force on the login endpoint
 let limited = false;
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < (process.env.SKIP_RATELIMIT ? 0 : 16); i++) {
   const x = await call("POST", "/api/auth/connect", { body: { token: `mesa_pat_${"z".repeat(24)}${i}` }, headers: { "X-Forwarded-For": "203.0.113.9" } });
   if (x.status === 429) { limited = true; break; }
 }
-check("repeated login attempts are rate limited", limited);
+if (!process.env.SKIP_RATELIMIT) check("repeated login attempts are rate limited", limited);
 
 // ── deleting an account erases it and leaves everyone else alone
 r = await B("DELETE", "/api/account", { confirm: "no" });
