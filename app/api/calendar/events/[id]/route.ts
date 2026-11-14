@@ -1,21 +1,27 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { ownedEvent } from "@/lib/access";
 import { db, schema } from "@/lib/db";
+import { authed } from "@/lib/http";
+import { eventType, hhmm, isoDate, parseBody, text } from "@/lib/validate";
 
-const ALLOWED = ["title", "date", "startTime", "endTime", "eventType", "location", "confirmed"] as const;
+const Patch = z
+  .object({ title: text(160, 1), date: isoDate, startTime: hhmm, endTime: hhmm, eventType, location: text(160).nullable(), confirmed: z.boolean() })
+  .partial();
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const body = await req.json();
-  const patch: Record<string, unknown> = {};
-  for (const key of ALLOWED) {
-    if (key in body) patch[key] = body[key];
-  }
-  const [updated] = await db.update(schema.calendarEvents).set(patch).where(eq(schema.calendarEvents.id, id)).returning();
+export const PATCH = authed<{ id: string }>(async (req, user, { params }) => {
+  const event = await ownedEvent(user.id, params.id);
+  const patch = await parseBody(req, Patch);
+  const [updated] = await db
+    .update(schema.calendarEvents)
+    .set(patch)
+    .where(and(eq(schema.calendarEvents.id, event.id), eq(schema.calendarEvents.userId, user.id)))
+    .returning();
   return Response.json({ event: updated });
-}
+});
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  await db.delete(schema.calendarEvents).where(eq(schema.calendarEvents.id, id));
+export const DELETE = authed<{ id: string }>(async (_req, user, { params }) => {
+  const event = await ownedEvent(user.id, params.id);
+  await db.delete(schema.calendarEvents).where(and(eq(schema.calendarEvents.id, event.id), eq(schema.calendarEvents.userId, user.id)));
   return Response.json({ ok: true });
-}
+});

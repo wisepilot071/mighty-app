@@ -1,14 +1,15 @@
-import { requireCurrentUser } from "@/lib/current-user";
-import { getEventsForDate, getCandidateTasksForDate } from "@/lib/data";
+import { z } from "zod";
+import { getCandidateTasksForDate, getEventsForDate } from "@/lib/data";
+import { authed, HttpError } from "@/lib/http";
 import { computeCapacity, pickNow } from "@/lib/scheduler";
-import { todayISO, nowHHMM } from "@/lib/time";
+import { nowHHMM, todayISO } from "@/lib/time";
 
-export async function GET(request: Request) {
-  const user = await requireCurrentUser();
+export const GET = authed(async (req, user) => {
   const date = todayISO();
   const now = nowHHMM();
-  const url = new URL(request.url);
-  const excludeIds = url.searchParams.getAll("exclude");
+  const parsed = z.array(z.string().max(64)).max(100).safeParse(new URL(req.url).searchParams.getAll("exclude"));
+  if (!parsed.success) throw new HttpError(400, "Invalid query");
+  const excludeIds = parsed.data;
 
   const events = await getEventsForDate(user.id, date);
   const capacity = computeCapacity({
@@ -20,15 +21,8 @@ export async function GET(request: Request) {
     now,
   });
 
-  const tasks = (await getCandidateTasksForDate(user.id, date)).filter(
-    (t) => t.estimatedMinutes > 0 && !excludeIds.includes(t.id)
-  );
-
+  const tasks = (await getCandidateTasksForDate(user.id, date)).filter((t) => t.estimatedMinutes > 0 && !excludeIds.includes(t.id));
   const pick = pickNow({ tasks, minutesAvailable: capacity.usableMinutes, todayISODate: date });
 
-  return Response.json({
-    pick,
-    minutesAvailable: capacity.usableMinutes,
-    windowEnd: capacity.windowEnd,
-  });
-}
+  return Response.json({ pick, minutesAvailable: capacity.usableMinutes, windowEnd: capacity.windowEnd });
+});

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { BookOpenCheck } from "lucide-react";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/auth";
 import { getSubjects, getSubjectProgress } from "@/lib/data";
 import { ArrowButton, PageHeader, tileTone } from "@/components/ui";
 import { SubjectIcon } from "@/components/SubjectIcon";
@@ -10,10 +10,9 @@ import { Mascot } from "@/components/dash/Mascot";
 export const dynamic = "force-dynamic";
 
 export default async function SubjectsPage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
+  const user = await requireUser();
   const subjects = await getSubjects(user.id);
-  const withProgress = await Promise.all(subjects.map(async (s) => ({ subject: s, progress: await getSubjectProgress(s.id) })));
+  const withProgress = await Promise.all(subjects.map(async (s) => ({ subject: s, progress: await getSubjectProgress(user.id, s.id) })));
   const empty = withProgress.filter((w) => w.progress.total === 0).length;
   const weak = withProgress.reduce((n, w) => n + w.progress.weak, 0);
 

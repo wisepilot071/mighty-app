@@ -2,7 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { NotebookPen, Repeat2 } from "lucide-react";
 import { eq, and, desc } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/auth";
 import { getSubjects, getSubjectProgress, getTopics } from "@/lib/data";
 import { db, schema } from "@/lib/db";
 import { ArrowButton, EmptyState, PageHeader, SectionHeader, tileTone } from "@/components/ui";
@@ -14,8 +14,7 @@ import { formatRelativeDate, todayISO } from "@/lib/time";
 export const dynamic = "force-dynamic";
 
 export default async function MemoryPage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
+  const user = await requireUser();
   const subjects = await getSubjects(user.id);
   const today = todayISO();
 
@@ -35,7 +34,7 @@ export default async function MemoryPage() {
 
   const bySubject = await Promise.all(
     subjects.map(async (s) => {
-      const [progress, topics] = await Promise.all([getSubjectProgress(s.id), getTopics(s.id)]);
+      const [progress, topics] = await Promise.all([getSubjectProgress(user.id, s.id), getTopics(user.id, s.id)]);
       const ids = new Set(topics.map((t) => t.id));
       const dueCount = pending.filter((r) => ids.has(r.topicId) && r.reviewDate <= today).length;
       const lastStudied = topics.reduce<string | null>((max, t) => (t.lastStudied && (!max || t.lastStudied > max) ? t.lastStudied : max), null);

@@ -1,31 +1,50 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { ownedTopic } from "@/lib/access";
 import { db, schema } from "@/lib/db";
-import { requireCurrentUser } from "@/lib/current-user";
+import { authed } from "@/lib/http";
 import { recordLearningAndScheduleRevision } from "@/lib/revision";
+import { parseBody, text } from "@/lib/validate";
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const user = await requireCurrentUser();
-  const body = await req.json();
+const Body = z.object({
+  confidence: z.number().int().min(1).max(5).optional(),
+  whatLearned: text(500).nullable().optional(),
+  recallResult: z.enum(["YES", "SOMEWHAT", "NO"]).nullable().optional(),
+  name: text(120, 1).optional(),
+  status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"]).optional(),
+  weakNotes: text(1000).nullable().optional(),
+  strongNotes: text(1000).nullable().optional(),
+  order: z.number().int().min(0).max(500).optional(),
+});
+
+export const PATCH = authed<{ id: string }>(async (req, user, { params }) => {
+  const topic = await ownedTopic(user.id, params.id);
+  const body = await parseBody(req, Body);
 
   if (typeof body.confidence === "number") {
     const result = await recordLearningAndScheduleRevision({
       userId: user.id,
-      topicId: id,
+      topicId: topic.id,
       whatLearned: body.whatLearned ?? null,
       confidence: body.confidence,
       recallResult: body.recallResult ?? null,
     });
-    const topic = await db.select().from(schema.topics).where(eq(schema.topics.id, id)).get();
-    return Response.json({ topic, ...result });
+    const updated = await ownedTopic(user.id, topic.id);
+    return Response.json({ topic: updated, ...result });
   }
 
-  const allowed = ["name", "status", "weakNotes", "strongNotes", "order"] as const;
-  const patch: Record<string, unknown> = {};
-  for (const key of allowed) {
-    if (key in body) patch[key] = body[key];
-  }
-  patch.updatedAt = new Date().toISOString();
-  const [updated] = await db.update(schema.topics).set(patch).where(eq(schema.topics.id, id)).returning();
+  const { name, status, weakNotes, strongNotes, order } = body;
+  const [updated] = await db
+    .update(schema.topics)
+    .set({
+      ...(name !== undefined && { name }),
+      ...(status !== undefined && { status }),
+      ...(weakNotes !== undefined && { weakNotes }),
+      ...(strongNotes !== undefined && { strongNotes }),
+      ...(order !== undefined && { order }),
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(schema.topics.id, topic.id))
+    .returning();
   return Response.json({ topic: updated });
-}
+});

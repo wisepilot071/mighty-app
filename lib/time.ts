@@ -77,14 +77,19 @@ export function subtractIntervals(window: Interval, busy: Interval[]): Interval[
   return free;
 }
 
+// Mesa runs on India time. Servers (and students' laptops) may be set to anything else, so "today" is always IST.
+const IST_MS = 5.5 * 3600e3;
+export const istDate = (d: Date | string) => new Date(new Date(d).getTime() + IST_MS).toISOString().slice(0, 10);
+export const istTime = (d: Date | string) => new Date(new Date(d).getTime() + IST_MS).toISOString().slice(11, 16);
+/** "YYYY-MM-DDTHH:mm" in IST */
+export const istNow = () => new Date(Date.now() + IST_MS).toISOString().slice(0, 16);
+
 export function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return istDate(new Date());
 }
 
 export function nowHHMM(): string {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return istTime(new Date());
 }
 
 export function addDaysISO(iso: string, days: number): string {
@@ -150,4 +155,11 @@ export function formatRelativeDate(iso: string, todayIso: string = todayISO()): 
 export function formatDateTimeShort(value: string | Date): string {
   const d = typeof value === "string" ? new Date(value) : value;
   return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}, ${formatTimeOfDay(d)}`;
+}
+
+/** "31 Oct, 2:21 PM" in India time, from any timestamp. Same text on server and browser. */
+export function formatISTShort(value: string | Date): string {
+  const d = new Date(new Date(value).getTime() + IST_MS);
+  const h = d.getUTCHours();
+  return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}, ${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }

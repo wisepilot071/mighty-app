@@ -1,12 +1,11 @@
 import { eq, and, ne } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/auth";
 import { getSubjects } from "@/lib/data";
 import { db, schema } from "@/lib/db";
 import { TasksClient } from "@/components/TasksClient";
 
 export default async function TasksPage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
+  const user = await requireUser();
   const subjects = await getSubjects(user.id);
 
   const rows = await db

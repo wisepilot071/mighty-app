@@ -8,7 +8,6 @@ import {
   ListChecks,
   BookOpen,
   Brain,
-  Users,
   TrendingUp,
   CalendarDays,
   ClipboardList,
@@ -32,7 +31,6 @@ const PRIMARY: Item[] = [
   { href: "/insights", label: "Growth", icon: TrendingUp },
   { href: "/subjects", label: "Subjects", icon: BookOpen },
   { href: "/memory", label: "Memory", icon: Brain },
-  { href: "/duo", label: "Duo", icon: Users },
 ];
 const MANAGE: Item[] = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -42,7 +40,7 @@ const MANAGE: Item[] = [
 
 // Four everyday destinations live in the bottom bar; everything else sits one tap away in "More".
 const MOBILE_TABS = PRIMARY.filter((i) => ["/", "/plan", "/insights", "/memory"].includes(i.href));
-const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects", "/duo"].includes(i.href)), ...MANAGE];
+const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects"].includes(i.href)), ...MANAGE];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -68,7 +66,7 @@ function SideLink({ item, pathname }: { item: Item; pathname: string }) {
   );
 }
 
-export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
+export function Nav({ account }: { account: React.ReactNode }) {
   const pathname = usePathname();
   // The sheet belongs to the page it was opened on, so navigating closes it without an effect.
   const [moreFor, setMoreFor] = useState<string | null>(null);
@@ -99,7 +97,7 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
         <div className="flex flex-col gap-0.5">
           {MANAGE.map((i) => <SideLink key={i.href} item={i} pathname={pathname} />)}
         </div>
-        <div className="mt-auto border-t border-white/10 pt-4">{userSwitcher}</div>
+        <div className="mt-auto border-t border-white/10 pt-4">{account}</div>
       </nav>
 
       {/* Mobile bottom bar */}

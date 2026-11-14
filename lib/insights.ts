@@ -1,9 +1,8 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db, schema } from "./db";
-import { kvGet } from "./kv";
-import type { MesaSnapshot } from "./mesa";
-import { subjectNameForCourse, istDate, istNow } from "./mesa-sync";
-import { subtractIntervals, toMinutes, toHHMM, addDaysISO, weekdayLabel } from "./time";
+import { getSnapshot } from "./snapshot";
+import { cleanCourseTitle } from "./nexus-sync";
+import { subtractIntervals, toMinutes, toHHMM, addDaysISO, weekdayLabel, istDate, istNow } from "./time";
 
 export interface DayGap {
   date: string;
@@ -38,57 +37,70 @@ export interface MentorSuggestion {
   why: string;
 }
 
-const PRACTICE: Record<string, { skill: string; activity: string }[]> = {
-  "Operations & Supply Chain": [
-    { skill: "Flow, queues and inventory", activity: "Redo one numerical from class (Little's Law or an inventory problem) without notes, then write the rule you used in one line." },
-    { skill: "Case decisions", activity: "Take the AI x Ops hackathon feedback: list the 7 bookings you wrongly cleared and write the check that would have caught each." },
-  ],
-  "First Principles Lab": [
-    { skill: "Reasoning from first principles", activity: "Pick the last case from class and rebuild the argument in 5 lines: the facts, the assumptions, and what would change the answer." },
-  ],
-  Data: [
-    { skill: "Excel/SQL filtering & conditional sums", activity: "Redo 5 questions from your mid-term on the Zepto/Rapido dataset: exclude cancelled rows before summing revenue, write the formula, then check against the answer." },
-    { skill: "Counting & aggregation (COUNTIFS, SUMIFS, pivots)", activity: "Build one pivot table from a fresh dataset and answer 4 'how many / how much per city' questions without notes." },
-  ],
-  Finance: [
-    { skill: "Ratio analysis & valuation basics", activity: "Solve 6 problems (profitability ratios, DuPont) from memory, then review each mistake and write the rule you missed." },
-    { skill: "Explain-it-back", activity: "Explain ROE = margin × turnover × leverage out loud in 60 seconds without notes." },
-  ],
-  Entrepreneurship: [
-    { skill: "Go-to-market foundations", activity: "Narrow your ICP to one segment, write a JTBD statement, and pick one channel with a reason; ask 3 real people for a pre-order or commitment." },
-    { skill: "Market sizing & competitor analysis", activity: "Do a TAM/SAM/SOM estimate and compare 3 alternatives (board games, camps, apps) in a one-page table." },
-  ],
-  "The Art of Selling": [
-    { skill: "Discovery & objection handling", activity: "Role-play a 10-minute discovery call with a friend, then rehearse 3 objections and your responses." },
-  ],
-  "Power of Communication": [
-    { skill: "Structured speaking", activity: "Record a 1-minute pitch with a 3-step story structure, play it back, and cut 20% of the words." },
-  ],
-  "Business Framework": [
-    { skill: "Framework application", activity: "Apply one framework (e.g. 5 Forces) to a company you follow and write 5 bullet insights." },
-  ],
-  "AI & Its Applications": [
-    { skill: "Prompting & RAG building", activity: "Build or extend your RAG demo: chunk a document, retrieve top-3, and test 5 questions." },
-  ],
-};
-
-const GENERAL = { skill: "Term 2 preparation", activity: "Skim the first-week material for your Term 2 courses (AI, Data 102, SQL, Growth) and list 3 questions to bring to class." };
-
-function snapshot(): MesaSnapshot | null {
-  return kvGet<MesaSnapshot>("mesa_snapshot");
+interface Template {
+  skill: string;
+  activity: string;
 }
 
-export function weekGaps(userId: string, days = 7, dayStart = "09:00", dayEnd = "23:00"): DayGap[] {
-  const user = db.select().from(schema.users).where(eq(schema.users.id, userId)).get();
+/** Practice ideas by kind of subject; anything else gets the generic active-recall template. */
+const TEMPLATES: [RegExp, Template[]][] = [
+  [
+    /data|sql|analytic/i,
+    [
+      { skill: "Filtering and aggregation", activity: "Redo 5 questions from your last graded work: exclude the rows that should not count before summing, write the formula or query, then check the answer." },
+      { skill: "Counting by group", activity: "Build one pivot table or GROUP BY query from a fresh dataset and answer 4 'how many / how much per group' questions without notes." },
+    ],
+  ],
+  [
+    /financ|account/i,
+    [
+      { skill: "Ratio analysis and valuation basics", activity: "Solve 6 problems from memory, then review each mistake and write the rule you missed." },
+      { skill: "Explain-it-back", activity: "Explain one core formula out loud in 60 seconds without notes." },
+    ],
+  ],
+  [
+    /operation|supply|logistic/i,
+    [
+      { skill: "Flow, queues and inventory", activity: "Redo one numerical from class without notes, then write the rule you used in one line." },
+      { skill: "Case decisions", activity: "Take the last case or hackathon feedback: list what you got wrong and write the check that would have caught each." },
+    ],
+  ],
+  [
+    /communicat|speak|brand/i,
+    [{ skill: "Structured speaking", activity: "Record a 1-minute explanation with a 3-step structure, play it back, and cut 20% of the words." }],
+  ],
+  [
+    /sales|selling|b2b/i,
+    [{ skill: "Discovery and objection handling", activity: "Role-play a 10-minute discovery call with a friend, then rehearse 3 objections and your responses." }],
+  ],
+  [
+    /first principles|strateg|framework/i,
+    [{ skill: "Reasoning from first principles", activity: "Take the last case from class and rebuild the argument in 5 lines: the facts, the assumptions, and what would change the answer." }],
+  ],
+  [
+    /\bai\b|machine|intelligen/i,
+    [{ skill: "Prompting and building", activity: "Build or extend a small project: write 5 prompts, test them, and note where each one fails." }],
+  ],
+];
+
+function practiceFor(area: string): Template[] {
+  const found = TEMPLATES.find(([re]) => re.test(area));
+  if (found) return found[1];
+  return [{ skill: "Active recall", activity: `Close your notes and write down everything you remember from the last ${area} session, then check what you missed.` }];
+}
+
+const GENERAL: Template = { skill: "Course preparation", activity: "Skim the first-week material for your current courses and list 3 questions to bring to class." };
+
+export async function weekGaps(userId: string, days = 7, dayStart = "09:00", dayEnd = "23:00"): Promise<DayGap[]> {
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!user) return [];
   const today = istDate(new Date());
   const nowMin = toMinutes(istNow().slice(11, 16));
   const end = addDaysISO(today, days - 1);
-  const events = db
+  const events = await db
     .select()
     .from(schema.calendarEvents)
-    .where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, today), lte(schema.calendarEvents.date, end)))
-    .all();
+    .where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, today), lte(schema.calendarEvents.date, end)));
 
   const out: DayGap[] = [];
   for (let i = 0; i < days; i++) {
@@ -111,13 +123,13 @@ export function weekGaps(userId: string, days = 7, dayStart = "09:00", dayEnd = 
   return out;
 }
 
-export function findLacking(): Lacking[] {
-  const snap = snapshot();
+export async function findLacking(userId: string): Promise<Lacking[]> {
+  const snap = await getSnapshot(userId);
   if (!snap) return [];
   const items: Lacking[] = [];
 
   for (const g of snap.grades) {
-    const area = subjectNameForCourse(g.course) ?? g.course;
+    const area = cleanCourseTitle(g.course);
     const evidence: string[] = [];
     if (g.maxMarks) {
       const pct = (g.marks / g.maxMarks) * 100;
@@ -139,7 +151,7 @@ export function findLacking(): Lacking[] {
   for (const a of snap.attendance) {
     if (a.percentage >= 80) continue;
     items.push({
-      area: subjectNameForCourse(a.course) ?? a.course,
+      area: cleanCourseTitle(a.course),
       severity: a.percentage < 75 ? "high" : "medium",
       reason: `Attendance ${a.percentage}% (${a.attended}/${a.total})`,
       evidence: [],
@@ -151,7 +163,7 @@ export function findLacking(): Lacking[] {
     if (!u.dueAt || new Date(u.dueAt).getTime() < now) continue;
     const hrs = (new Date(u.dueAt).getTime() - now) / 3600e3;
     items.push({
-      area: subjectNameForCourse(u.course) ?? u.course ?? "General",
+      area: u.course ? cleanCourseTitle(u.course) : "General",
       severity: hrs <= 24 ? "critical" : "high",
       reason: `Not submitted: ${u.title} (due in ${hrs < 48 ? `${Math.round(hrs)}h` : `${Math.round(hrs / 24)}d`})`,
       evidence: [],
@@ -162,15 +174,15 @@ export function findLacking(): Lacking[] {
   return items.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
 
-export function suggestMentors(lacking: Lacking[]): { people: MentorSuggestion[]; events: { title: string; postedAt: string }[] } {
-  const snap = snapshot();
+export async function suggestMentors(userId: string, lacking: Lacking[]): Promise<{ people: MentorSuggestion[]; events: { title: string; postedAt: string }[] }> {
+  const snap = await getSnapshot(userId);
   if (!snap) return { people: [], events: [] };
   const seen = new Set<string>();
   const people: MentorSuggestion[] = [];
   for (const l of lacking) {
     if (l.severity === "medium" && people.length >= 3) continue;
-    const course = snap.courses.find((c) => c.instructor && subjectNameForCourse(c.title) === l.area && c.term === "Term 1") ??
-      snap.courses.find((c) => c.instructor && subjectNameForCourse(c.title) === l.area);
+    const matches = snap.courses.filter((c) => c.instructor && cleanCourseTitle(c.title) === l.area);
+    const course = matches.find((c) => c.term === snap.currentTerm) ?? matches[0];
     if (!course?.instructor || seen.has(course.instructor)) continue;
     seen.add(course.instructor);
     people.push({ who: course.instructor, course: course.title, linkedin: course.instructorLinkedIn, why: `${l.area} — ${l.reason}` });
@@ -179,12 +191,12 @@ export function suggestMentors(lacking: Lacking[]): { people: MentorSuggestion[]
   return { people, events };
 }
 
-export function buildPracticePlan(userId: string, gaps: DayGap[], lacking: Lacking[]): PracticeSlot[] {
+export function buildPracticePlan(gaps: DayGap[], lacking: Lacking[]): PracticeSlot[] {
   const areas = lacking.length ? [...new Set(lacking.map((l) => l.area))] : [];
   const queue: { area: string; skill: string; activity: string }[] = [];
   // Weakest areas get more sessions; round-robin through their templates.
   areas.slice(0, 5).forEach((area, idx) => {
-    const templates = PRACTICE[area] ?? [];
+    const templates = practiceFor(area);
     const rounds = Math.min(templates.length, idx === 0 ? 3 : idx < 3 ? 2 : 1);
     for (let r = 0; r < rounds; r++) queue.push({ area, ...templates[r] });
   });
@@ -212,11 +224,9 @@ export function buildPracticePlan(userId: string, gaps: DayGap[], lacking: Lacki
   return plan;
 }
 
-export function buildInsights(userId: string) {
-  const gaps = weekGaps(userId);
-  const lacking = findLacking();
-  const mentors = suggestMentors(lacking);
-  const practice = buildPracticePlan(userId, gaps, lacking);
-  const snap = snapshot();
+export async function buildInsights(userId: string) {
+  const [gaps, lacking, snap] = await Promise.all([weekGaps(userId), findLacking(userId), getSnapshot(userId)]);
+  const [mentors] = await Promise.all([suggestMentors(userId, lacking)]);
+  const practice = buildPracticePlan(gaps, lacking);
   return { gaps, lacking, mentors, practice, syncedAt: snap?.syncedAt ?? null };
 }

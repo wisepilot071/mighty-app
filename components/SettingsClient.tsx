@@ -8,6 +8,8 @@ import { AmbienceSwitch } from "./scene/Ambience";
 import { Button, Card, Field, IconButton, Input, PageHeader } from "./ui";
 import { useToast } from "./Toast";
 import { ProfilePhoto } from "./ProfilePhoto";
+import { PrioritiesCard, type PrioritySubject } from "./settings/PrioritiesCard";
+import { ConnectionCard, type ConnectionInfo } from "./settings/ConnectionCard";
 import { toMinutes } from "@/lib/time";
 import type { ProtectedBreak } from "@/lib/types";
 
@@ -22,7 +24,7 @@ interface UserSettings {
   weeklyTargetMinutes: number;
 }
 
-export function SettingsClient({ initial, profile }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null } }) {
+export function SettingsClient({ initial, profile, subjects, connection }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null }; subjects: PrioritySubject[]; connection: ConnectionInfo }) {
   const router = useRouter();
   const toast = useToast();
   const uid = useId();
@@ -71,9 +73,13 @@ export function SettingsClient({ initial, profile }: { initial: UserSettings; pr
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Settings" emoji="⚙️" description="The planner follows these rules exactly. It never works around them." />
 
-      <Mascot lines={["These are my rules. I follow them exactly.", "Tip: a 15% buffer keeps the day from feeling packed.", "Want real photos instead of the cartoons? Change them right here."]} />
+      <Mascot lines={["These are my rules. I follow them exactly.", "Tip: a 15% buffer keeps the day from feeling packed.", "Pick your focus subjects below. I schedule them first, every day."]} />
 
       <ProfilePhoto slug={profile.slug} name={profile.name} avatar={profile.avatar} />
+
+      <PrioritiesCard subjects={subjects} />
+
+      <ConnectionCard info={connection} />
 
       <Card padding="lg">
         <div className="flex items-center justify-between gap-4">

@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { pgTable, text, integer, doublePrecision, boolean, jsonb, index, uniqueIndex, bigint } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const id = () =>
@@ -6,225 +6,268 @@ const id = () =>
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 
+// Timestamps are stored as ISO-8601 text (UTC, with a Z) so they sort and compare as strings,
+// the same way the app's date columns ("YYYY-MM-DD") already do.
+const NOW = sql`to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+const ts = (name: string) => text(name).notNull().default(NOW);
+
 const timestamps = {
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: text("updated_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
+  createdAt: ts("created_at"),
+  updatedAt: ts("updated_at"),
 };
 
-export const users = sqliteTable("users", {
-  id: id(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  timezone: text("timezone").notNull().default("Asia/Kolkata"),
-  dailyEndTime: text("daily_end_time").notNull().default("23:00"),
-  earliestStudyStart: text("earliest_study_start").notNull().default("18:00"),
-  protectedBreaks: text("protected_breaks", { mode: "json" })
-    .notNull()
-    .$type<{ label: string; start: string; end: string }[]>()
-    .default(sql`'[{"label":"Dinner","start":"20:30","end":"21:00"}]'`),
-  weeklyTargetMinutes: integer("weekly_target_minutes").notNull().default(600),
-  bufferPercent: integer("buffer_percent").notNull().default(15),
-  minBlockMinutes: integer("min_block_minutes").notNull().default(20),
-  maxBlockMinutes: integer("max_block_minutes").notNull().default(60),
-  maxDailySubjects: integer("max_daily_subjects").notNull().default(4),
-  energyToday: integer("energy_today"),
-  avatar: text("avatar"),
-  onboardingComplete: integer("onboarding_complete", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  ...timestamps,
+/**
+ * One row per student. Everything a student owns hangs off users.id with ON DELETE CASCADE,
+ * so deleting the user deletes all of their data.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Random, non-guessable handle. Never used to look anyone up from a request. */
+    slug: text("slug").notNull().unique(),
+    /** Identity from Nexus (get_me). Only a valid Nexus token for this account can reach this row. */
+    nexusEnrollmentNo: text("nexus_enrollment_no"),
+    nexusEmail: text("nexus_email"),
+    program: text("program"),
+    batch: text("batch"),
+    currentTerm: text("current_term"),
+    lastSyncAt: text("last_sync_at"),
+    timezone: text("timezone").notNull().default("Asia/Kolkata"),
+    dailyEndTime: text("daily_end_time").notNull().default("23:00"),
+    earliestStudyStart: text("earliest_study_start").notNull().default("18:00"),
+    protectedBreaks: jsonb("protected_breaks")
+      .notNull()
+      .$type<{ label: string; start: string; end: string }[]>()
+      .default(sql`'[{"label":"Dinner","start":"20:30","end":"21:00"}]'::jsonb`),
+    weeklyTargetMinutes: integer("weekly_target_minutes").notNull().default(600),
+    bufferPercent: integer("buffer_percent").notNull().default(15),
+    minBlockMinutes: integer("min_block_minutes").notNull().default(20),
+    maxBlockMinutes: integer("max_block_minutes").notNull().default(60),
+    maxDailySubjects: integer("max_daily_subjects").notNull().default(4),
+    energyToday: integer("energy_today"),
+    avatar: text("avatar"),
+    onboardingComplete: boolean("onboarding_complete").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("users_enrollment_idx").on(t.nexusEnrollmentNo)]
+);
+
+/** The student's Nexus token, encrypted (AES-256-GCM). Kept apart from users so it is never selected by accident. */
+export const nexusCredentials = pgTable("nexus_credentials", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenEnc: text("token_enc").notNull(),
+  iv: text("iv").notNull(),
+  tag: text("tag").notNull(),
+  createdAt: ts("created_at"),
+  lastOkAt: text("last_ok_at"),
+  lastError: text("last_error"),
 });
 
-export const subjects = sqliteTable("subjects", {
+/** Login sessions. id is the SHA-256 of the cookie value, so a database leak does not leak live sessions. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at"),
+    lastSeenAt: ts("last_seen_at"),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)]
+);
+
+/** Fixed-window counters for rate limiting (login attempts, chat messages, syncs). */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  windowStart: bigint("window_start", { mode: "number" }).notNull(),
+});
+
+/** The last Nexus snapshot for each student (courses, marks, attendance, unsubmitted work). */
+export const nexusSnapshots = pgTable("nexus_snapshots", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb("data").notNull(),
+  syncedAt: text("synced_at").notNull(),
+});
+
+export const subjects = pgTable(
+  "subjects",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Nexus course this subject was created from; null for subjects the student added by hand. */
+    nexusCourseId: text("nexus_course_id"),
+    term: text("term"),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#6366f1"),
+    icon: text("icon").notNull().default("book"),
+    /** The student's own choice: P0 = focus subject, P1 = needs extra work, P2 = normal, P3 = low. */
+    priority: text("priority").notNull().default("P2"),
+    targetHoursPerWeek: doublePrecision("target_hours_per_week").notNull().default(2),
+    description: text("description"),
+    recurringRequirements: jsonb("recurring_requirements").notNull().$type<string[]>().default(sql`'[]'::jsonb`),
+    order: integer("order").notNull().default(0),
+    archived: boolean("archived").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index("subjects_user_idx").on(t.userId), uniqueIndex("subjects_user_course_idx").on(t.userId, t.nexusCourseId)]
+);
+
+export const topics = pgTable(
+  "topics",
+  {
+    id: id(),
+    subjectId: text("subject_id")
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    status: text("status").notNull().default("NOT_STARTED"),
+    confidence: integer("confidence"),
+    firstStudied: text("first_studied"),
+    lastStudied: text("last_studied"),
+    nextReview: text("next_review"),
+    reviewCount: integer("review_count").notNull().default(0),
+    intervalDays: integer("interval_days"),
+    weakNotes: text("weak_notes"),
+    strongNotes: text("strong_notes"),
+    order: integer("order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("topics_subject_idx").on(t.subjectId)]
+);
+
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+    topicId: text("topic_id").references(() => topics.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    taskType: text("task_type").notNull().default("PRACTICE"),
+    priority: text("priority").notNull().default("P2"),
+    estimatedMinutes: integer("estimated_minutes").notNull().default(30),
+    actualMinutes: integer("actual_minutes"),
+    deadline: text("deadline"),
+    status: text("status").notNull().default("NOT_STARTED"),
+    scheduledDate: text("scheduled_date"),
+    scheduledStart: text("scheduled_start"),
+    scheduledEnd: text("scheduled_end"),
+    source: text("source").notNull().default("MANUAL"),
+    parentTaskId: text("parent_task_id"),
+    missedReason: text("missed_reason"),
+    order: integer("order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("tasks_user_status_idx").on(t.userId, t.status), index("tasks_user_sched_idx").on(t.userId, t.scheduledDate), index("tasks_subject_idx").on(t.subjectId)]
+);
+
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    title: text("title").notNull(),
+    startTime: text("start_time").notNull(),
+    endTime: text("end_time").notNull(),
+    eventType: text("event_type").notNull().default("CLASS"),
+    location: text("location"),
+    source: text("source").notNull().default("MANUAL"),
+    confirmed: boolean("confirmed").notNull().default(true),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("events_user_date_idx").on(t.userId, t.date)]
+);
+
+export const studySessions = pgTable(
+  "study_sessions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    taskId: text("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    startedAt: ts("started_at"),
+    endedAt: text("ended_at"),
+    actualMinutes: integer("actual_minutes"),
+    completionStatus: text("completion_status").notNull().default("IN_PROGRESS"),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("sessions_study_user_idx").on(t.userId, t.startedAt)]
+);
+
+export const learningLogs = pgTable(
+  "learning_logs",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    topicId: text("topic_id").references(() => topics.id, { onDelete: "set null" }),
+    taskId: text("task_id"),
+    whatLearned: text("what_learned"),
+    confidence: integer("confidence"),
+    recallResult: text("recall_result"),
+    date: text("date").notNull().default(NOW),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("logs_user_idx").on(t.userId)]
+);
+
+export const revisionItems = pgTable(
+  "revision_items",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    topicId: text("topic_id")
+      .notNull()
+      .references(() => topics.id, { onDelete: "cascade" }),
+    reviewDate: text("review_date").notNull(),
+    intervalDays: integer("interval_days").notNull(),
+    confidence: integer("confidence"),
+    status: text("status").notNull().default("PENDING"),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("revision_user_status_idx").on(t.userId, t.status)]
+);
+
+export const weeklyPlans = pgTable("weekly_plans", {
   id: id(),
   userId: text("user_id")
     .notNull()
-    .references(() => users.id),
-  name: text("name").notNull(),
-  color: text("color").notNull().default("#6366f1"),
-  icon: text("icon").notNull().default("book"),
-  priority: text("priority").notNull().default("P2"),
-  targetHoursPerWeek: real("target_hours_per_week").notNull().default(2),
-  description: text("description"),
-  recurringRequirements: text("recurring_requirements", { mode: "json" })
-    .notNull()
-    .$type<string[]>()
-    .default(sql`'[]'`),
-  order: integer("order").notNull().default(0),
-  archived: integer("archived", { mode: "boolean" }).notNull().default(false),
-  ...timestamps,
-});
-
-export const topics = sqliteTable("topics", {
-  id: id(),
-  subjectId: text("subject_id")
-    .notNull()
-    .references(() => subjects.id),
-  name: text("name").notNull(),
-  status: text("status").notNull().default("NOT_STARTED"),
-  confidence: integer("confidence"),
-  firstStudied: text("first_studied"),
-  lastStudied: text("last_studied"),
-  nextReview: text("next_review"),
-  reviewCount: integer("review_count").notNull().default(0),
-  intervalDays: integer("interval_days"),
-  weakNotes: text("weak_notes"),
-  strongNotes: text("strong_notes"),
-  order: integer("order").notNull().default(0),
-  ...timestamps,
-});
-
-export const tasks = sqliteTable("tasks", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  subjectId: text("subject_id").references(() => subjects.id),
-  topicId: text("topic_id").references(() => topics.id),
-  title: text("title").notNull(),
-  description: text("description"),
-  taskType: text("task_type").notNull().default("PRACTICE"),
-  priority: text("priority").notNull().default("P2"),
-  estimatedMinutes: integer("estimated_minutes").notNull().default(30),
-  actualMinutes: integer("actual_minutes"),
-  deadline: text("deadline"),
-  status: text("status").notNull().default("NOT_STARTED"),
-  scheduledDate: text("scheduled_date"),
-  scheduledStart: text("scheduled_start"),
-  scheduledEnd: text("scheduled_end"),
-  source: text("source").notNull().default("MANUAL"),
-  parentTaskId: text("parent_task_id"),
-  missedReason: text("missed_reason"),
-  order: integer("order").notNull().default(0),
-  ...timestamps,
-});
-
-export const calendarEvents = sqliteTable("calendar_events", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  date: text("date").notNull(),
-  title: text("title").notNull(),
-  startTime: text("start_time").notNull(),
-  endTime: text("end_time").notNull(),
-  eventType: text("event_type").notNull().default("CLASS"),
-  location: text("location"),
-  source: text("source").notNull().default("MANUAL"),
-  confirmed: integer("confirmed", { mode: "boolean" }).notNull().default(true),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const studySessions = sqliteTable("study_sessions", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  taskId: text("task_id").references(() => tasks.id),
-  startedAt: text("started_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-  endedAt: text("ended_at"),
-  actualMinutes: integer("actual_minutes"),
-  completionStatus: text("completion_status").notNull().default("IN_PROGRESS"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const learningLogs = sqliteTable("learning_logs", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  topicId: text("topic_id").references(() => topics.id),
-  taskId: text("task_id"),
-  whatLearned: text("what_learned"),
-  confidence: integer("confidence"),
-  recallResult: text("recall_result"),
-  date: text("date")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const revisionItems = sqliteTable("revision_items", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  topicId: text("topic_id")
-    .notNull()
-    .references(() => topics.id),
-  reviewDate: text("review_date").notNull(),
-  intervalDays: integer("interval_days").notNull(),
-  confidence: integer("confidence"),
-  status: text("status").notNull().default("PENDING"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const weeklyPlans = sqliteTable("weekly_plans", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: "cascade" }),
   weekStart: text("week_start").notNull(),
-  generatedAt: text("generated_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
+  generatedAt: ts("generated_at"),
   capacityMinutes: integer("capacity_minutes").notNull(),
   plannedMinutes: integer("planned_minutes").notNull(),
-  completionRate: real("completion_rate"),
-  data: text("data", { mode: "json" }),
+  completionRate: doublePrecision("completion_rate"),
+  data: jsonb("data"),
 });
 
-export const dailyCheckins = sqliteTable("daily_checkins", {
+export const dailyCheckins = pgTable("daily_checkins", {
   id: id(),
   userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: "cascade" }),
   date: text("date").notNull(),
   energy: integer("energy"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const duoMessages = sqliteTable("duo_messages", {
-  id: id(),
-  fromUserId: text("from_user_id")
-    .notNull()
-    .references(() => users.id),
-  toUserId: text("to_user_id").references(() => users.id),
-  type: text("type").notNull(),
-  taskId: text("task_id"),
-  message: text("message"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const kv = sqliteTable("kv", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-  updatedAt: text("updated_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const alertsSent = sqliteTable("alerts_sent", {
-  key: text("key").primaryKey(),
-  sentAt: text("sent_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
+  createdAt: ts("created_at"),
 });

@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/auth";
 import { getAcceptedTasksForDate, getUnconfirmedEvents } from "@/lib/data";
 import { todayISO, formatDateLabel } from "@/lib/time";
 import { PlanClient } from "@/components/PlanClient";
@@ -6,8 +6,7 @@ import { PlanClient } from "@/components/PlanClient";
 export const dynamic = "force-dynamic";
 
 export default async function PlanPage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
+  const user = await requireUser();
   const date = todayISO();
 
   const accepted = await getAcceptedTasksForDate(user.id, date);

@@ -41,7 +41,7 @@ function load(slug: string): Msg[] {
  * The Study Copilot: a launcher on every page that opens a chat panel on the right.
  * History is kept per profile in this browser only.
  */
-export function ChatDock({ slug, name, avatar, demo }: { slug: string; name: string; avatar: string | null; demo: boolean }) {
+export function ChatDock({ slug, name, avatar }: { slug: string; name: string; avatar: string | null }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(() => (typeof window === "undefined" ? [] : load(slug)));
   const [input, setInput] = useState("");
@@ -140,7 +140,7 @@ export function ChatDock({ slug, name, avatar, demo }: { slug: string; name: str
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-h3 leading-tight">Study Copilot</p>
-              <p className="truncate text-caption text-white/60">{demo ? "Demo data · sample student" : "Knows your Nexus data, calendar and priorities"}</p>
+              <p className="truncate text-caption text-white/60">Knows your Nexus data, calendar and priorities</p>
             </div>
             {!empty && <IconButton label="Clear chat" icon={RotateCcw} className="!text-white/70 hover:!bg-white/10 hover:!text-white" onClick={() => setMsgs([])} />}
             <IconButton label="Close chat" icon={X} className="!text-white/70 hover:!bg-white/10 hover:!text-white" onClick={() => setOpen(false)} />

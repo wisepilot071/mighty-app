@@ -1,27 +1,33 @@
-import { and, eq, gte, lte, isNull, or, ne, desc, asc, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { db, schema } from "./db";
 import type { CandidateTask } from "./scheduler";
-import { todayISO } from "./time";
 import type { Priority } from "./types";
+
+/**
+ * Every function here takes the signed-in student's id and filters by it, including the ones that look up a
+ * subject's topics (they join through subjects.user_id). None of them can return another student's rows.
+ */
 
 export async function getSubjects(userId: string) {
   return db
     .select()
     .from(schema.subjects)
     .where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false)))
-    .orderBy(asc(schema.subjects.order));
+    .orderBy(asc(schema.subjects.order), asc(schema.subjects.name));
 }
 
-export async function getSubject(id: string) {
-  return db.select().from(schema.subjects).where(eq(schema.subjects.id, id)).get();
+export async function getTopics(userId: string, subjectId: string) {
+  const rows = await db
+    .select({ topic: schema.topics })
+    .from(schema.topics)
+    .innerJoin(schema.subjects, eq(schema.subjects.id, schema.topics.subjectId))
+    .where(and(eq(schema.topics.subjectId, subjectId), eq(schema.subjects.userId, userId)))
+    .orderBy(asc(schema.topics.order));
+  return rows.map((r) => r.topic);
 }
 
-export async function getTopics(subjectId: string) {
-  return db.select().from(schema.topics).where(eq(schema.topics.subjectId, subjectId)).orderBy(asc(schema.topics.order));
-}
-
-export async function getSubjectProgress(subjectId: string) {
-  const topics = await getTopics(subjectId);
+export async function getSubjectProgress(userId: string, subjectId: string) {
+  const topics = await getTopics(userId, subjectId);
   const total = topics.length;
   const completed = topics.filter((t) => t.status === "COMPLETED").length;
   const inProgress = topics.filter((t) => t.status === "IN_PROGRESS").length;
@@ -57,50 +63,53 @@ export async function getUnconfirmedEvents(userId: string) {
 
 /**
  * Focus subjects (P0) get a practice task every day and subjects that need extra work (P1) every other day,
- * taken from the subject's own recurring requirements, so the planner always has something to put first.
+ * so the planner always has something to put first. The task comes from the subject's own recurring routines when
+ * the student has written any, otherwise from a short generic list that works for any course.
  * Skipped when the subject already has open work, and never created twice for the same day.
  */
 const FOCUS_MINUTES = { P0: 45, P1: 30 } as const;
+const GENERIC_ROUTINES = [
+  "Review the latest class and redo one exercise without looking at the answer",
+  "Summarise the last session in 5 lines without notes",
+  "Work one problem or case end to end and write down the rule you used",
+  "Write down the 3 things you are least sure about, then look them up",
+];
 
-export function ensureFocusTasks(userId: string, dateISO: string) {
+export async function ensureFocusTasks(userId: string, dateISO: string) {
   const dayNumber = Math.floor(new Date(`${dateISO}T00:00:00Z`).getTime() / 86400e3);
-  const focus = db
+  const focus = await db
     .select()
     .from(schema.subjects)
-    .where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false), inArray(schema.subjects.priority, ["P0", "P1"])))
-    .all();
-  for (const s of focus) {
-    const routines = s.recurringRequirements ?? [];
-    if (routines.length === 0) continue;
+    .where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false), inArray(schema.subjects.priority, ["P0", "P1"])));
+  for (const [index, s] of focus.entries()) {
     if (s.priority === "P1" && dayNumber % 2 !== 0) continue;
     const marker = `focus:${s.id}:${dateISO}`;
-    const already = db.select({ id: schema.tasks.id }).from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.description, marker))).get();
+    const [already] = await db.select({ id: schema.tasks.id }).from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.description, marker))).limit(1);
     if (already) continue;
-    const open = db
+    const [open] = await db
       .select({ id: schema.tasks.id })
       .from(schema.tasks)
       .where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.subjectId, s.id), or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS"))))
-      .get();
+      .limit(1);
     if (open) continue;
-    db.insert(schema.tasks)
-      .values({
-        userId,
-        subjectId: s.id,
-        title: routines[dayNumber % routines.length],
-        description: marker,
-        taskType: s.name === "Power of Communication" ? "SPEAKING" : "PRACTICE",
-        priority: "P2",
-        estimatedMinutes: FOCUS_MINUTES[s.priority as "P0" | "P1"],
-        source: "FOCUS",
-      })
-      .run();
+    const routines = s.recurringRequirements?.length ? s.recurringRequirements : GENERIC_ROUTINES;
+    await db.insert(schema.tasks).values({
+      userId,
+      subjectId: s.id,
+      title: routines[(dayNumber + index) % routines.length],
+      description: marker,
+      taskType: /communicat|speak/i.test(s.name) ? "SPEAKING" : "PRACTICE",
+      priority: "P2",
+      estimatedMinutes: FOCUS_MINUTES[s.priority as "P0" | "P1"],
+      source: "FOCUS",
+    });
   }
 }
 
 /** Tasks eligible for today's plan: overdue/due-today/no-deadline not-started or in-progress tasks,
  *  plus tasks already accepted onto today's schedule. */
 export async function getCandidateTasksForDate(userId: string, dateISO: string): Promise<CandidateTask[]> {
-  ensureFocusTasks(userId, dateISO);
+  await ensureFocusTasks(userId, dateISO);
   const rows = await db
     .select({
       id: schema.tasks.id,
@@ -176,62 +185,26 @@ export async function getAcceptedTasksForDate(userId: string, dateISO: string) {
 
 export async function getRevisionDueCount(userId: string, dateISO: string) {
   const rows = await db
-    .select()
+    .select({ id: schema.revisionItems.id })
     .from(schema.revisionItems)
     .where(and(eq(schema.revisionItems.userId, userId), eq(schema.revisionItems.status, "PENDING"), lte(schema.revisionItems.reviewDate, dateISO)));
   return rows.length;
 }
 
 export async function getTodayCheckin(userId: string, dateISO: string) {
-  return db
+  const [row] = await db
     .select()
     .from(schema.dailyCheckins)
     .where(and(eq(schema.dailyCheckins.userId, userId), eq(schema.dailyCheckins.date, dateISO)))
-    .get();
+    .limit(1);
+  return row ?? null;
 }
-
-export async function getDuoSnapshot(userId: string) {
-  const dateISO = todayISO();
-  const tasksToday = await db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.scheduledDate, dateISO)));
-  const completed = tasksToday.filter((t) => t.status === "COMPLETED").length;
-  const totalMinutes = tasksToday.filter((t) => t.status === "COMPLETED").reduce((s, t) => s + (t.actualMinutes ?? t.estimatedMinutes), 0);
-
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 7);
-  const weekAgoISO = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, "0")}-${String(weekAgo.getDate()).padStart(2, "0")}`;
-  const weekTasks = await db
-    .select()
-    .from(schema.tasks)
-    .where(and(eq(schema.tasks.userId, userId), gte(schema.tasks.scheduledDate, weekAgoISO)));
-  const weekScheduled = weekTasks.filter((t) => t.scheduledDate);
-  const weekCompleted = weekScheduled.filter((t) => t.status === "COMPLETED");
-  const completionRate = weekScheduled.length > 0 ? Math.round((weekCompleted.length / weekScheduled.length) * 100) : 0;
-
-  return {
-    tasksTotal: tasksToday.length,
-    tasksCompleted: completed,
-    studyMinutes: totalMinutes,
-    weeklyCompletionRate: completionRate,
-  };
-}
-
-export async function getLastSession(userId: string) {
-  return db.select().from(schema.studySessions).where(eq(schema.studySessions.userId, userId)).orderBy(desc(schema.studySessions.createdAt)).get();
-}
-
-export { ne };
 
 /** Open tasks due today or tomorrow (or already overdue). Drives the "rainy window" in the library scene. */
 export async function getUrgentDeadlineCount(userId: string, tomorrowISO: string): Promise<number> {
   const rows = await db
     .select({ id: schema.tasks.id })
     .from(schema.tasks)
-    .where(
-      and(
-        eq(schema.tasks.userId, userId),
-        or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")),
-        lte(schema.tasks.deadline, tomorrowISO)
-      )
-    );
+    .where(and(eq(schema.tasks.userId, userId), or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")), lte(schema.tasks.deadline, tomorrowISO)));
   return rows.length;
 }

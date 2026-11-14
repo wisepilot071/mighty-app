@@ -1,8 +1,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { db, schema } from "./db";
-import { kvGet } from "./kv";
-import type { MesaSnapshot } from "./mesa";
-import { subjectNameForCourse } from "./mesa-sync";
+import { getSnapshot } from "./snapshot";
+import { cleanCourseTitle } from "./nexus-sync";
 import { addDaysISO, todayISO } from "./time";
 
 /** Turns a DB timestamp ("2026-10-16 14:02:11" UTC, or an ISO string) into a local YYYY-MM-DD. */
@@ -34,36 +33,26 @@ export interface DashboardData {
   focusSubject: { id: string; name: string; color: string; icon: string; done: number; total: number; current: string | null } | null;
 }
 
-const SHORT: Record<string, string> = {
-  "AI & Its Applications": "AI",
-  "Business Framework": "Biz",
-  "SID / Class Morphing": "SID",
-  Finance: "Finance",
-  Data: "Data",
-  "Power of Communication": "Comms",
-  "The Art of Selling": "Selling",
-  Entrepreneurship: "Entre.",
-  "Operations & Supply Chain": "Ops",
-  "First Principles Lab": "FPL",
-  "B2B Sales": "B2B",
-  "Business Metrics & Mindset": "Metrics",
-  Economics: "Econ",
-  Growth: "Growth",
-};
+/** Short axis label for the radar chart: "Operations and Supply Chain" -> "Ops&SC", "SQL" -> "SQL". */
+function shortLabel(name: string): string {
+  const words = name.split(/[\s&:/-]+/).filter(Boolean);
+  if (name.length <= 8) return name;
+  if (words.length === 1) return words[0].slice(0, 8);
+  return words.slice(0, 3).map((w) => (w.length <= 3 || /\d/.test(w) ? w : w[0].toUpperCase())).join("").slice(0, 8);
+}
 
 const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function getDashboardData(userId: string): DashboardData {
+export async function getDashboardData(userId: string): Promise<DashboardData> {
   const today = todayISO();
   const windowStart = addDaysISO(today, -45);
   const windowEnd = addDaysISO(today, 45);
 
   // ── sessions → minutes per day
-  const sessions = db
+  const sessions = await db
     .select()
     .from(schema.studySessions)
-    .where(and(eq(schema.studySessions.userId, userId), eq(schema.studySessions.completionStatus, "COMPLETED"), gte(schema.studySessions.startedAt, windowStart)))
-    .all();
+    .where(and(eq(schema.studySessions.userId, userId), eq(schema.studySessions.completionStatus, "COMPLETED"), gte(schema.studySessions.startedAt, windowStart)));
   const minutesByDate = new Map<string, number>();
   const countByDate = new Map<string, number>();
   for (const s of sessions) {
@@ -92,15 +81,14 @@ export function getDashboardData(userId: string): DashboardData {
   const agenda: Record<string, DayAgenda> = {};
   const day = (d: string) => (agenda[d] ??= { events: [], tasks: [], studyMinutes: minutesByDate.get(d) ?? 0 });
 
-  const events = db.select().from(schema.calendarEvents).where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, windowStart))).all();
+  const events = await db.select().from(schema.calendarEvents).where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, windowStart)));
   for (const e of events) if (e.date <= windowEnd) day(e.date).events.push({ id: e.id, title: e.title, start: e.startTime, end: e.endTime, type: e.eventType });
 
-  const tasks = db
+  const tasks = await db
     .select({ task: schema.tasks, subject: schema.subjects.name, color: schema.subjects.color })
     .from(schema.tasks)
     .leftJoin(schema.subjects, eq(schema.tasks.subjectId, schema.subjects.id))
-    .where(and(eq(schema.tasks.userId, userId), gte(schema.tasks.scheduledDate, windowStart)))
-    .all();
+    .where(and(eq(schema.tasks.userId, userId), gte(schema.tasks.scheduledDate, windowStart)));
   for (const { task, subject, color } of tasks) {
     if (!task.scheduledDate || task.scheduledDate > windowEnd) continue;
     day(task.scheduledDate).tasks.push({ id: task.id, title: task.title, start: task.scheduledStart, status: task.status, priority: task.priority, minutes: task.estimatedMinutes, subject, color });
@@ -112,20 +100,20 @@ export function getDashboardData(userId: string): DashboardData {
   }
 
   // ── radar: real marks from Mesa where we have them, topic confidence otherwise
-  const snap = kvGet<MesaSnapshot>("mesa_snapshot");
-  const subjects = db.select().from(schema.subjects).where(eq(schema.subjects.userId, userId)).all();
+  const snap = await getSnapshot(userId);
+  const subjects = await db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false)));
   const axes = new Map<string, { value: number; detail: string }>();
   for (const g of snap?.grades ?? []) {
     if (!g.maxMarks) continue;
-    const name = subjectNameForCourse(g.course);
-    if (!name) continue;
+    const name = cleanCourseTitle(g.course);
+    if (!subjects.some((x) => x.name === name)) continue;
     const pct = (g.marks / g.maxMarks) * 100;
     const prev = axes.get(name);
     axes.set(name, { value: prev ? (prev.value + pct) / 2 : pct, detail: `${Math.round(pct)}% on ${g.assignment}` });
   }
   let focusSubject: DashboardData["focusSubject"] = null;
   for (const s of subjects) {
-    const topics = db.select().from(schema.topics).where(eq(schema.topics.subjectId, s.id)).all();
+    const topics = await db.select().from(schema.topics).where(eq(schema.topics.subjectId, s.id));
     const rated = topics.filter((t) => t.confidence != null);
     if (!axes.has(s.name) && rated.length > 0) {
       const avg = rated.reduce((a, t) => a + (t.confidence ?? 0), 0) / rated.length;
@@ -137,7 +125,7 @@ export function getDashboardData(userId: string): DashboardData {
       if (!focusSubject || (current && !focusSubject.current)) focusSubject = { id: s.id, name: s.name, color: s.color, icon: s.icon, done, total: topics.length, current };
     }
   }
-  const radar = axes.size >= 3 ? [...axes.entries()].map(([name, v]) => ({ label: SHORT[name] ?? name, value: Math.max(6, Math.min(100, v.value)), detail: `${name}: ${v.detail}` })) : null;
+  const radar = axes.size >= 3 ? [...axes.entries()].map(([name, v]) => ({ label: shortLabel(name), value: Math.max(6, Math.min(100, v.value)), detail: `${name}: ${v.detail}` })) : null;
 
   return { week, weekTotal, lastWeekTotal, streak, completedThisWeek, agenda, radar, focusSubject };
 }

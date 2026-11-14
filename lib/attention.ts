@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "./db";
-import { kvGet } from "./kv";
-import type { MesaSnapshot } from "./mesa";
+import { getSnapshot } from "./snapshot";
 import { getRevisionDueCount, getUnconfirmedEvents } from "./data";
 import { todayISO } from "./time";
 
@@ -19,7 +18,7 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
   const items: AttentionItem[] = [];
   const now = Date.now();
 
-  const snap = kvGet<MesaSnapshot>("mesa_snapshot");
+  const snap = await getSnapshot(userId);
   for (const u of snap?.unsubmitted ?? []) {
     if (!u.dueAt) continue;
     const hrs = (new Date(u.dueAt).getTime() - now) / 3600e3;
@@ -58,12 +57,7 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
     });
   }
 
-  const overdue = db
-    .select()
-    .from(schema.tasks)
-    .where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.status, "NOT_STARTED")))
-    .all()
-    .filter((t) => t.deadline && t.deadline < todayISO());
+  const overdue = (await db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.status, "NOT_STARTED")))).filter((t) => t.deadline && t.deadline < todayISO());
   if (overdue.length > 0) {
     items.push({
       id: "overdue",

@@ -1,32 +1,46 @@
 import { eq } from "drizzle-orm";
-import { requireCurrentUser } from "@/lib/current-user";
+import { z } from "zod";
 import { db, schema } from "@/lib/db";
+import { authed } from "@/lib/http";
+import { hhmm, parseBody, text } from "@/lib/validate";
 
-const ALLOWED = [
-  "earliestStudyStart",
-  "dailyEndTime",
-  "protectedBreaks",
-  "bufferPercent",
-  "minBlockMinutes",
-  "maxBlockMinutes",
-  "maxDailySubjects",
-  "weeklyTargetMinutes",
-  "energyToday",
-] as const;
+const Patch = z
+  .object({
+    earliestStudyStart: hhmm,
+    dailyEndTime: hhmm,
+    protectedBreaks: z.array(z.object({ label: text(40), start: hhmm, end: hhmm })).max(6),
+    bufferPercent: z.number().int().min(0).max(50),
+    minBlockMinutes: z.number().int().min(5).max(120),
+    maxBlockMinutes: z.number().int().min(15).max(240),
+    maxDailySubjects: z.number().int().min(1).max(10),
+    weeklyTargetMinutes: z.number().int().min(60).max(3000),
+    energyToday: z.number().int().min(1).max(5).nullable(),
+  })
+  .partial();
 
-export async function GET() {
-  const user = await requireCurrentUser();
-  return Response.json({ user });
-}
+/** What the client may see about the account. Never the token. */
+const publicUser = (u: typeof schema.users.$inferSelect) => ({
+  name: u.name,
+  slug: u.slug,
+  avatar: u.avatar,
+  program: u.program,
+  batch: u.batch,
+  currentTerm: u.currentTerm,
+  lastSyncAt: u.lastSyncAt,
+  earliestStudyStart: u.earliestStudyStart,
+  dailyEndTime: u.dailyEndTime,
+  protectedBreaks: u.protectedBreaks,
+  bufferPercent: u.bufferPercent,
+  minBlockMinutes: u.minBlockMinutes,
+  maxBlockMinutes: u.maxBlockMinutes,
+  maxDailySubjects: u.maxDailySubjects,
+  weeklyTargetMinutes: u.weeklyTargetMinutes,
+});
 
-export async function PATCH(request: Request) {
-  const user = await requireCurrentUser();
-  const body = await request.json();
-  const patch: Record<string, unknown> = {};
-  for (const key of ALLOWED) {
-    if (key in body) patch[key] = body[key];
-  }
-  patch.updatedAt = new Date().toISOString();
-  const [updated] = await db.update(schema.users).set(patch).where(eq(schema.users.id, user.id)).returning();
-  return Response.json({ user: updated });
-}
+export const GET = authed(async (_req, user) => Response.json({ user: publicUser(user) }));
+
+export const PATCH = authed(async (req, user) => {
+  const patch = await parseBody(req, Patch);
+  const [updated] = await db.update(schema.users).set({ ...patch, updatedAt: new Date().toISOString() }).where(eq(schema.users.id, user.id)).returning();
+  return Response.json({ user: publicUser(updated) });
+});

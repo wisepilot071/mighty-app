@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "./db";
+import { ownedTopic } from "./access";
 import { nextRevisionDate, suggestActiveRecallPrompt } from "./spaced-repetition";
 import { todayISO } from "./time";
 import { TASK_TYPE_DEFAULT_MINUTES, type Priority } from "./types";
@@ -26,8 +27,8 @@ export async function recordLearningAndScheduleRevision(params: {
   const { userId, topicId, taskId, whatLearned, confidence, recallResult } = params;
   const today = todayISO();
 
-  const topic = await db.select().from(schema.topics).where(eq(schema.topics.id, topicId)).get();
-  if (!topic) throw new Error("Topic not found");
+  // throws a 404 unless the topic belongs to this student
+  const topic = await ownedTopic(userId, topicId);
 
   await db.insert(schema.learningLogs).values({
     userId,
@@ -67,7 +68,7 @@ export async function recordLearningAndScheduleRevision(params: {
     status: "PENDING",
   });
 
-  const subject = await db.select().from(schema.subjects).where(eq(schema.subjects.id, topic.subjectId)).get();
+  const [subject] = await db.select().from(schema.subjects).where(and(eq(schema.subjects.id, topic.subjectId), eq(schema.subjects.userId, userId))).limit(1);
 
   await db.insert(schema.tasks).values({
     userId,

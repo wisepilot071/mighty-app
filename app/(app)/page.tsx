@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, BookOpenCheck, CalendarCheck2, CircleCheck, Flame, Repeat2, Sparkles } from "lucide-react";
 import clsx from "clsx";
-import { getCurrentUser, getOtherUser } from "@/lib/current-user";
-import { getAcceptedTasksForDate, getDuoSnapshot, getRevisionDueCount } from "@/lib/data";
+import { requireUser } from "@/lib/auth";
+import { getAcceptedTasksForDate, getRevisionDueCount } from "@/lib/data";
 import { getAttention } from "@/lib/attention";
 import { getDashboardData } from "@/lib/dashboard";
 import { buildPlanForDate } from "@/lib/plan";
-import { todayISO, formatMinutes, formatHHMMForDisplay } from "@/lib/time";
+import { todayISO, formatMinutes, formatHHMMForDisplay, nowHHMM } from "@/lib/time";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, SectionHeader } from "@/components/ui";
 import { SubjectIcon } from "@/components/SubjectIcon";
@@ -16,7 +16,6 @@ import { CountUp } from "@/components/dash/fx";
 import { Ring, Radar, Sparkline, WeekBars } from "@/components/dash/charts";
 import { MonthCalendar } from "@/components/dash/MonthCalendar";
 import { FocusTimer } from "@/components/dash/FocusTimer";
-import { BuddyCard } from "@/components/dash/BuddyCard";
 import { SceneBanner } from "@/components/scene/SceneBanner";
 import { LibraryScene } from "@/components/scene/LibraryScene";
 
@@ -25,19 +24,16 @@ export const dynamic = "force-dynamic";
 const TILES = ["tile-mint", "tile-pink", "tile-yellow", "tile-lilac"] as const;
 
 export default async function HomePage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const other = await getOtherUser(user.id);
+  const user = await requireUser();
   const date = todayISO();
 
-  const [accepted, attention, themSnap, plan, revisionDue] = await Promise.all([
+  const [accepted, attention, plan, revisionDue, dash] = await Promise.all([
     getAcceptedTasksForDate(user.id, date),
     getAttention(user.id),
-    other ? getDuoSnapshot(other.id) : Promise.resolve(null),
     buildPlanForDate(user, date),
     getRevisionDueCount(user.id, date),
+    getDashboardData(user.id),
   ]);
-  const dash = getDashboardData(user.id);
 
   const pending = accepted.filter((a) => a.task.status !== "COMPLETED");
   const completedToday = accepted.length - pending.length;
@@ -48,7 +44,7 @@ export default async function HomePage() {
   const over = plannedMinutes - capacity;
   const next = pending[0]?.task;
   const delta = dash.weekTotal - dash.lastWeekTotal;
-  const hour = new Date().getHours();
+  const hour = Number(nowHHMM().slice(0, 2)); // India time, wherever the server runs
 
   // mascot lines come from real state, most useful first
   const lines: string[] = [];
@@ -79,9 +75,8 @@ export default async function HomePage() {
         <div className="flex items-center gap-3 rounded-full bg-surface py-1.5 pl-1.5 pr-4 shadow-1 ring-1 ring-border">
           <span className="flex">
             <Avatar slug={user.slug} name={user.name} avatar={user.avatar} size={36} className="ring-2 ring-surface" />
-            {other && <Avatar slug={other.slug} name={other.name} avatar={other.avatar} size={36} className="-ml-2 ring-2 ring-surface" />}
           </span>
-          <span className="text-small font-medium">{other ? `${user.name} & ${other.name}` : user.name}</span>
+          <span className="text-small font-medium">{user.name}</span>
         </div>
       </SceneBanner>
 
@@ -244,7 +239,7 @@ export default async function HomePage() {
               ) : (
                 <div className="flex min-h-48 flex-col items-center justify-center text-center text-small text-white/70">
                   <Sparkles size={22} className="mb-2 animate-float" aria-hidden />
-                  Sync Mesa on the Growth page or rate a few topics, and your radar appears here.
+                  Sync Nexus in Settings or rate a few topics, and your radar appears here.
                 </div>
               )}
             </div>
@@ -259,12 +254,6 @@ export default async function HomePage() {
           </div>
           <div className="animate-tile" style={{ ["--d" as string]: "320ms" }}>
             <FocusTimer suggestedMinutes={next?.estimatedMinutes ?? 25} taskTitle={next?.title ?? null} />
-          </div>
-          <div className="animate-tile" style={{ ["--d" as string]: "420ms" }}>
-            <BuddyCard
-              me={{ slug: user.slug, name: user.name, avatar: user.avatar }}
-              buddy={other && themSnap ? { slug: other.slug, name: other.name, avatar: other.avatar, ...themSnap } : null}
-            />
           </div>
 
           <section className="animate-tile md:col-span-2 xl:col-span-1" style={{ ["--d" as string]: "520ms" }}>

@@ -1,12 +1,10 @@
 import { and, eq, gte, lte, ne } from "drizzle-orm";
-import { db, schema, IS_DEMO } from "./db";
+import { db, schema } from "./db";
 import { buildInsights } from "./insights";
 import { getCandidateTasksForDate, getRevisionDueCount } from "./data";
 import { scoreTask } from "./scheduler";
-import { kvGet } from "./kv";
-import type { MesaSnapshot } from "./mesa";
-import { istDate, istNow, istTime } from "./mesa-sync";
-import { addDaysISO, todayISO, weekdayLabel } from "./time";
+import { getSnapshot } from "./snapshot";
+import { addDaysISO, istDate, istNow, istTime, todayISO, weekdayLabel } from "./time";
 
 type UserRow = typeof schema.users.$inferSelect;
 
@@ -23,45 +21,50 @@ const cleanFeedback = (f: string | null) =>
 
 export async function buildChatContext(user: UserRow): Promise<string> {
   const today = todayISO();
-  const snap = kvGet<MesaSnapshot>("mesa_snapshot");
-  const insights = buildInsights(user.id);
+  const snap = await getSnapshot(user.id);
+  const insights = await buildInsights(user.id);
 
   // ── tasks
-  const openTasks = db
+  const openTasks = await db
     .select({ t: schema.tasks, subject: schema.subjects.name })
     .from(schema.tasks)
     .leftJoin(schema.subjects, eq(schema.tasks.subjectId, schema.subjects.id))
-    .where(and(eq(schema.tasks.userId, user.id), ne(schema.tasks.status, "COMPLETED"), ne(schema.tasks.status, "BLOCKED")))
-    .all();
-  const doneToday = db
-    .select()
-    .from(schema.tasks)
-    .where(and(eq(schema.tasks.userId, user.id), eq(schema.tasks.status, "COMPLETED"), eq(schema.tasks.scheduledDate, today)))
-    .all().length;
+    .where(and(eq(schema.tasks.userId, user.id), ne(schema.tasks.status, "COMPLETED"), ne(schema.tasks.status, "BLOCKED")));
+  const doneToday = (
+    await db
+      .select({ id: schema.tasks.id })
+      .from(schema.tasks)
+      .where(and(eq(schema.tasks.userId, user.id), eq(schema.tasks.status, "COMPLETED"), eq(schema.tasks.scheduledDate, today)))
+  ).length;
 
   // ── calendar (next 14 days)
-  const events = db
+  const events = await db
     .select()
     .from(schema.calendarEvents)
     .where(and(eq(schema.calendarEvents.userId, user.id), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, today), lte(schema.calendarEvents.date, addDaysISO(today, 14))))
-    .orderBy(schema.calendarEvents.date, schema.calendarEvents.startTime)
-    .all();
+    .orderBy(schema.calendarEvents.date, schema.calendarEvents.startTime);
 
   // ── mastery
-  const subjects = db.select().from(schema.subjects).where(eq(schema.subjects.userId, user.id)).all();
-  const mastery = subjects
-    .map((s) => {
-      const topics = db.select().from(schema.topics).where(eq(schema.topics.subjectId, s.id)).all();
-      const rated = topics.filter((t) => t.confidence != null);
-      return {
-        subject: s.name,
-        topics: topics.length,
-        done: topics.filter((t) => t.status === "COMPLETED").length,
-        avgConfidence: rated.length ? Number((rated.reduce((a, t) => a + (t.confidence ?? 0), 0) / rated.length).toFixed(1)) : null,
-        weakTopics: topics.filter((t) => (t.confidence ?? 5) <= 2 && t.confidence != null).map((t) => t.name),
-      };
-    })
-    .filter((m) => m.topics > 0);
+  const subjects = await db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, user.id), eq(schema.subjects.archived, false)));
+  const mastery = (
+    await Promise.all(
+      subjects.map(async (s) => {
+        const topics = await db.select().from(schema.topics).where(eq(schema.topics.subjectId, s.id));
+        const rated = topics.filter((t) => t.confidence != null);
+        return {
+          subject: s.name,
+          topics: topics.length,
+          done: topics.filter((t) => t.status === "COMPLETED").length,
+          avgConfidence: rated.length ? Number((rated.reduce((a, t) => a + (t.confidence ?? 0), 0) / rated.length).toFixed(1)) : null,
+          weakTopics: topics.filter((t) => (t.confidence ?? 5) <= 2 && t.confidence != null).map((t) => t.name),
+        };
+      })
+    )
+  ).filter((m) => m.topics > 0);
+  const focus = {
+    focusSubjects: subjects.filter((s) => s.priority === "P0").map((s) => s.name),
+    needsExtraWork: subjects.filter((s) => s.priority === "P1").map((s) => s.name),
+  };
 
   const revisionDue = await getRevisionDueCount(user.id, today);
 
@@ -90,9 +93,10 @@ export async function buildChatContext(user: UserRow): Promise<string> {
   ranked.sort((a, b) => b.score - a.score);
 
   const ctx = {
-    mode: IS_DEMO ? "DEMO: sample data, not a real student" : "live",
+    mode: "live",
     now: `${weekdayLabel(istDate(new Date()))} ${istNow().replace("T", " ")} IST`,
     student: { name: user.name, nexusProfile: snap?.profile ?? "not synced yet" },
+    studentPriorities: { ...focus, note: "The student chose these. Focus subjects are scheduled first; subjects that need extra work are boosted." },
     studyRules: { earliestStart: user.earliestStudyStart, dayEnds: user.dailyEndTime, protectedBreaks: user.protectedBreaks, bufferPercent: user.bufferPercent },
     priorityRanking: ranked.slice(0, 10).map((r, i) => ({ rank: i + 1, type: r.type, item: r.title, why: r.why })),
     tasksOpen: openTasks.slice(0, 30).map(({ t, subject }) => ({

@@ -1,23 +1,24 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { ownedTask } from "@/lib/access";
 import { db, schema } from "@/lib/db";
-import { requireCurrentUser } from "@/lib/current-user";
-import type { BreakdownStep } from "@/lib/breakdown";
+import { authed } from "@/lib/http";
+import { parseBody, taskType, text } from "@/lib/validate";
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const user = await requireCurrentUser();
-  const { steps }: { steps: BreakdownStep[] } = await req.json();
+const Body = z.object({
+  steps: z.array(z.object({ title: text(200, 1), taskType, estimatedMinutes: z.number().int().min(5).max(240) })).min(1).max(12),
+});
 
-  const parent = await db.select().from(schema.tasks).where(eq(schema.tasks.id, id)).get();
-  if (!parent) return Response.json({ error: "Not found" }, { status: 404 });
+export const POST = authed<{ id: string }>(async (req, user, { params }) => {
+  const parent = await ownedTask(user.id, params.id);
+  const { steps } = await parseBody(req, Body);
 
-  await db.update(schema.tasks).set({ status: "BLOCKED", updatedAt: new Date().toISOString() }).where(eq(schema.tasks.id, id));
+  await db.update(schema.tasks).set({ status: "BLOCKED", updatedAt: new Date().toISOString() }).where(and(eq(schema.tasks.id, parent.id), eq(schema.tasks.userId, user.id)));
 
-  const children = [];
-  for (const step of steps) {
-    const [created] = await db
-      .insert(schema.tasks)
-      .values({
+  const children = await db
+    .insert(schema.tasks)
+    .values(
+      steps.map((step) => ({
         userId: user.id,
         subjectId: parent.subjectId,
         topicId: parent.topicId,
@@ -28,10 +29,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         deadline: parent.deadline,
         source: "BREAKDOWN",
         parentTaskId: parent.id,
-      })
-      .returning();
-    children.push(created);
-  }
-
+      }))
+    )
+    .returning();
   return Response.json({ children });
-}
+});

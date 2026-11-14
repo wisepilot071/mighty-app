@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ListTree } from "lucide-react";
 import { and, eq } from "drizzle-orm";
-import { getSubject, getTopics, getSubjectProgress } from "@/lib/data";
+import { requireUser } from "@/lib/auth";
+import { findOwnedSubject } from "@/lib/access";
+import { getTopics, getSubjectProgress } from "@/lib/data";
 import { db, schema } from "@/lib/db";
 import clsx from "clsx";
 import { Badge, EmptyState, SectionHeader } from "@/components/ui";
@@ -16,11 +18,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SubjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const subject = await getSubject(id);
+  const user = await requireUser();
+  // someone else's subject is "not found", exactly like one that doesn't exist
+  const subject = await findOwnedSubject(user.id, id);
   if (!subject) notFound();
 
-  const topics = await getTopics(id);
-  const progress = await getSubjectProgress(id);
+  const topics = await getTopics(user.id, id);
+  const progress = await getSubjectProgress(user.id, id);
   const currentTopic = topics.find((t) => t.status === "IN_PROGRESS");
   const strong = topics.filter((t) => (t.confidence ?? 0) >= 4);
   const weak = topics.filter((t) => t.confidence != null && t.confidence <= 2);
@@ -28,11 +32,11 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
   const pending = await db
     .select()
     .from(schema.revisionItems)
-    .where(and(eq(schema.revisionItems.userId, subject.userId), eq(schema.revisionItems.status, "PENDING")));
+    .where(and(eq(schema.revisionItems.userId, user.id), eq(schema.revisionItems.status, "PENDING")));
   const topicIds = new Set(topics.map((t) => t.id));
   const dueForSubject = pending.filter((r) => topicIds.has(r.topicId) && r.reviewDate <= todayISO());
 
-  const remainingTasks = await db.select().from(schema.tasks).where(and(eq(schema.tasks.subjectId, id), eq(schema.tasks.status, "NOT_STARTED")));
+  const remainingTasks = await db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, user.id), eq(schema.tasks.subjectId, id), eq(schema.tasks.status, "NOT_STARTED")));
   const remainingMinutes = remainingTasks.reduce((s, t) => s + t.estimatedMinutes, 0);
   const requirements: string[] = subject.recurringRequirements ?? [];
 

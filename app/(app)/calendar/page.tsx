@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/auth";
 import { getUnconfirmedEvents } from "@/lib/data";
 import { db, schema } from "@/lib/db";
 import { and, eq, gte } from "drizzle-orm";
@@ -6,8 +6,7 @@ import { todayISO } from "@/lib/time";
 import { CalendarClient } from "@/components/CalendarClient";
 
 export default async function CalendarPage() {
-  const user = await getCurrentUser();
-  if (!user) return null;
+  const user = await requireUser();
 
   const confirmed = await db
     .select()

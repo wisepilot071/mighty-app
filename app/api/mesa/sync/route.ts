@@ -1,16 +1,11 @@
-import { requireCurrentUser } from "@/lib/current-user";
-import { isMesaConfigured } from "@/lib/mesa";
-import { syncMesa } from "@/lib/mesa-sync";
-import { IS_DEMO } from "@/lib/db";
+import { getSubjects } from "@/lib/data";
+import { authed, rateLimit } from "@/lib/http";
+import { syncNexus } from "@/lib/nexus-sync";
 
-export async function POST() {
-  const user = await requireCurrentUser();
-  // The demo database is throwaway and publicly shareable, so it must never receive real college data.
-  if (IS_DEMO) return Response.json({ error: "Mesa sync is switched off in demo mode." }, { status: 503 });
-  if (!isMesaConfigured()) return Response.json({ error: "MESA_PAT is not set" }, { status: 503 });
-  try {
-    return Response.json({ ok: true, ...(await syncMesa(user.id)) });
-  } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Sync failed" }, { status: 502 });
-  }
-}
+/** Refreshes the signed-in student's own planner from their own Nexus account. */
+export const POST = authed(async (_req, user) => {
+  await rateLimit(`sync:${user.id}`, 12, 3600);
+  const result = await syncNexus(user.id);
+  const subjects = (await getSubjects(user.id)).map((s) => ({ id: s.id, name: s.name, color: s.color, icon: s.icon, priority: s.priority }));
+  return Response.json({ ok: true, ...result, subjects });
+});
