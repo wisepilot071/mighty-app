@@ -68,6 +68,8 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
   const today = istDate(now);
   const iso = (d: string) => `${d}T00:00:00+05:30`;
 
+  // asked for alongside everything else (it used to wait for the rest to finish); a failure here never stops the sync
+  const notificationsCall = mesaCall<MesaNotifications>(token, "list_notifications", { limit: 40, sinceDays: 21 }).catch(() => null);
   let me: MesaMe, schedule: MesaSchedule, assignments: MesaAssignments, attendance: MesaAttendance, grades: MesaGrades, courses: MesaCourses, ann: MesaAnnouncements;
   try {
     [me, schedule, assignments, attendance, grades, courses, ann] = await Promise.all([
@@ -92,7 +94,8 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
   let notifications: NonNullable<MesaSnapshot["notifications"]> = [];
   let unreadNotifications = 0;
   try {
-    const n = await mesaCall<MesaNotifications>(token, "list_notifications", { limit: 40, sinceDays: 21 });
+    const n = await notificationsCall;
+    if (!n) throw new Error("no notifications");
     unreadNotifications = n.unreadCount ?? 0;
     notifications = (n.notifications ?? []).map((x) => ({ id: x.id, type: x.type, title: decode(String(x.title ?? "")).slice(0, 200), body: decode(String(x.body ?? "")).slice(0, 400), read: !!x.read, createdAt: x.createdAt, courseId: x.links?.courseId ?? null }));
   } catch {

@@ -18,7 +18,12 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
   const items: AttentionItem[] = [];
   const now = Date.now();
 
-  const snap = await getSnapshot(userId);
+  const [snap, revisionDue, unconfirmed, notStarted] = await Promise.all([
+    getSnapshot(userId),
+    getRevisionDueCount(userId, todayISO()),
+    getUnconfirmedEvents(userId),
+    db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.status, "NOT_STARTED"))),
+  ]);
   for (const u of snap?.unsubmitted ?? []) {
     if (!u.dueAt) continue;
     const hrs = (new Date(u.dueAt).getTime() - now) / 3600e3;
@@ -33,7 +38,6 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
     });
   }
 
-  const revisionDue = await getRevisionDueCount(userId, todayISO());
   if (revisionDue > 0) {
     items.push({
       id: "revision",
@@ -45,7 +49,6 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
     });
   }
 
-  const unconfirmed = await getUnconfirmedEvents(userId);
   if (unconfirmed.length > 0) {
     items.push({
       id: "calendar",
@@ -57,7 +60,7 @@ export async function getAttention(userId: string): Promise<AttentionItem[]> {
     });
   }
 
-  const overdue = (await db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, userId), eq(schema.tasks.status, "NOT_STARTED")))).filter((t) => t.deadline && t.deadline < todayISO());
+  const overdue = notStarted.filter((t) => t.deadline && t.deadline < todayISO());
   if (overdue.length > 0) {
     items.push({
       id: "overdue",

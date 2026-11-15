@@ -18,6 +18,9 @@ const csp = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // A page the student just looked at opens instantly when they come back to it within half a minute.
+  // Anything they change refreshes the page straight away (router.refresh), so they never see old data after an edit.
+  experimental: { staleTimes: { dynamic: 30 } },
   // loaded at runtime by Node, not bundled
   serverExternalPackages: ["pg", "@electric-sql/pglite"],
   async headers() {

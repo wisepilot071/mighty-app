@@ -1,4 +1,4 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { db, schema } from "./db";
 import { getSnapshot } from "./snapshot";
 import { cleanCourseTitle } from "./nexus-sync";
@@ -49,10 +49,22 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const windowEnd = addDaysISO(today, 45);
 
   // ── sessions → minutes per day
-  const sessions = await db
-    .select()
-    .from(schema.studySessions)
-    .where(and(eq(schema.studySessions.userId, userId), eq(schema.studySessions.completionStatus, "COMPLETED"), gte(schema.studySessions.startedAt, windowStart)));
+  // everything this page needs is asked for at the same time, not one after another
+  const [sessions, events, tasks, snap, subjects] = await Promise.all([
+    db
+      .select()
+      .from(schema.studySessions)
+      .where(and(eq(schema.studySessions.userId, userId), eq(schema.studySessions.completionStatus, "COMPLETED"), gte(schema.studySessions.startedAt, windowStart))),
+    db.select().from(schema.calendarEvents).where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, windowStart))),
+    db
+      .select({ task: schema.tasks, subject: schema.subjects.name, color: schema.subjects.color })
+      .from(schema.tasks)
+      .leftJoin(schema.subjects, eq(schema.tasks.subjectId, schema.subjects.id))
+      .where(and(eq(schema.tasks.userId, userId), gte(schema.tasks.scheduledDate, windowStart))),
+    getSnapshot(userId),
+    db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false))),
+  ]);
+  const allTopics = subjects.length ? await db.select().from(schema.topics).where(inArray(schema.topics.subjectId, subjects.map((s) => s.id))) : [];
   const minutesByDate = new Map<string, number>();
   const countByDate = new Map<string, number>();
   for (const s of sessions) {
@@ -81,14 +93,8 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const agenda: Record<string, DayAgenda> = {};
   const day = (d: string) => (agenda[d] ??= { events: [], tasks: [], studyMinutes: minutesByDate.get(d) ?? 0 });
 
-  const events = await db.select().from(schema.calendarEvents).where(and(eq(schema.calendarEvents.userId, userId), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, windowStart)));
   for (const e of events) if (e.date <= windowEnd) day(e.date).events.push({ id: e.id, title: e.title, start: e.startTime, end: e.endTime, type: e.eventType });
 
-  const tasks = await db
-    .select({ task: schema.tasks, subject: schema.subjects.name, color: schema.subjects.color })
-    .from(schema.tasks)
-    .leftJoin(schema.subjects, eq(schema.tasks.subjectId, schema.subjects.id))
-    .where(and(eq(schema.tasks.userId, userId), gte(schema.tasks.scheduledDate, windowStart)));
   for (const { task, subject, color } of tasks) {
     if (!task.scheduledDate || task.scheduledDate > windowEnd) continue;
     day(task.scheduledDate).tasks.push({ id: task.id, title: task.title, start: task.scheduledStart, status: task.status, priority: task.priority, minutes: task.estimatedMinutes, subject, color });
@@ -100,8 +106,6 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   }
 
   // ── radar: real marks from Mesa where we have them, topic confidence otherwise
-  const snap = await getSnapshot(userId);
-  const subjects = await db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, userId), eq(schema.subjects.archived, false)));
   const axes = new Map<string, { value: number; detail: string }>();
   for (const g of snap?.grades ?? []) {
     if (!g.maxMarks) continue;
@@ -113,7 +117,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   }
   let focusSubject: DashboardData["focusSubject"] = null;
   for (const s of subjects) {
-    const topics = await db.select().from(schema.topics).where(eq(schema.topics.subjectId, s.id));
+    const topics = allTopics.filter((t) => t.subjectId === s.id);
     const rated = topics.filter((t) => t.confidence != null);
     if (!axes.has(s.name) && rated.length > 0) {
       const avg = rated.reduce((a, t) => a + (t.confidence ?? 0), 0) / rated.length;
