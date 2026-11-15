@@ -86,7 +86,8 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
   const gone = day.slots.filter((s) => s.past && !s.mine && s.kind === "free").length;
   // the hours before the student's own study window start (one quiet line instead of a row per hour)
   const firstOn = day.slots.findIndex((s) => s.kind !== "off");
-  const offUntil = firstOn > 0 ? day.slots[firstOn - 1].end : null;
+  // the student's own setting, not the first open hour (on class days that is just the first class)
+  const offUntil = firstOn > 0 ? week.studyStart : null;
   const max = Math.max(1, ...week.subjects.map((s) => Math.max(s.suggestedHours, s.plannedHours)));
 
   const lines = [
