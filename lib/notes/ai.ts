@@ -4,9 +4,11 @@ import { getClient, GEMINI_MODEL } from "../gemini";
 /**
  * Models to try in order. When one has used up its allowance for the day (the free plan gives each model its own
  * small daily allowance) the next one takes over, so a busy day does not stop the notes.
+ * The small "lite" models are left out on purpose: notes they write are noticeably worse, so when the good models
+ * are spent the class simply waits for tomorrow.
  */
 export function modelChain(): string[] {
-  const extra = (process.env.GEMINI_FALLBACK_MODELS ?? "gemini-3.7-flash,gemini-3.8-flash,gemini-3.5-flash,gemini-3.1-flash-lite").split(",").map((s) => s.trim());
+  const extra = (process.env.GEMINI_FALLBACK_MODELS ?? "gemini-3.7-flash,gemini-3.8-flash,gemini-3.5-flash").split(",").map((s) => s.trim());
   return [...new Set([GEMINI_MODEL, ...extra].filter(Boolean))];
 }
 

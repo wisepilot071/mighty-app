@@ -180,7 +180,7 @@ export async function processPending(opts: { limit: number; budgetMs: number; co
   const worker = async () => {
     for (let r = queue.shift(); r; r = queue.shift()) {
       const left = opts.budgetMs - (Date.now() - t0);
-      if (started >= opts.limit || left < 90_000) return;
+      if (started >= opts.limit || left < 150_000) return; // a class needs a couple of minutes: do not start one that cannot finish
       started++;
       const s = await processNote(r.id, left - 20_000);
       if (s === "SKIPPED") {
