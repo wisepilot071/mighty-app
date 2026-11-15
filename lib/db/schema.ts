@@ -30,6 +30,8 @@ export const users = pgTable(
     /** Identity from Nexus (get_me). Only a valid Nexus token for this account can reach this row. */
     nexusEnrollmentNo: text("nexus_enrollment_no"),
     nexusEmail: text("nexus_email"),
+    /** scrypt hash of the password the student chose, so they can come back without pasting their token again. */
+    passwordHash: text("password_hash"),
     program: text("program"),
     batch: text("batch"),
     currentTerm: text("current_term"),
@@ -364,6 +366,12 @@ export const classNotes = pgTable(
     /** The text of the instructor's slide deck for this class, when one has been attached. Used as the authority for spellings, figures and structure. */
     deckText: text("deck_text"),
     deckName: text("deck_name"),
+    /** What was said in class, as timed lines, kept so notes can be rewritten without fetching it again. */
+    transcript: jsonb("transcript").$type<{ t: number; text: string }[]>(),
+    /** captions = YouTube's own captions, listened = the model listened to the recording, upload = sent by a helper */
+    transcriptSource: text("transcript_source"),
+    /** Text from the course's Resources section on Nexus (outline and text notes). */
+    resourcesText: text("resources_text"),
     transcriptChars: integer("transcript_chars"),
     durationMin: integer("duration_min"),
     /** The written notes (see lib/notes/types.ts). */
@@ -376,4 +384,30 @@ export const classNotes = pgTable(
     ...timestamps,
   },
   (t) => [index("class_notes_course_idx").on(t.courseId, t.sessionDate), index("class_notes_status_idx").on(t.status, t.nextAttemptAt)]
+);
+
+/**
+ * A student's own hour-by-hour plan: one row per hour they have filled in, whether they wrote it themselves or took
+ * the suggestion. Private to the student.
+ */
+export const planHours = pgTable(
+  "plan_hours",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** YYYY-MM-DD */
+    date: text("date").notNull(),
+    /** HH:mm, the start of the slot */
+    start: text("start").notNull(),
+    end: text("end").notNull(),
+    subjectId: text("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    /** MINE = written by the student, SUGGESTED = taken from the suggestion */
+    source: text("source").notNull().default("MINE"),
+    done: boolean("done").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("plan_hours_slot_idx").on(t.userId, t.date, t.start), index("plan_hours_user_date_idx").on(t.userId, t.date)]
 );

@@ -50,6 +50,16 @@ To change the schema: edit `lib/db/schema.ts`, then `npm run db:ddl` (generates 
 | `GEMINI_API_KEY` | Study Copilot and calendar screenshot reading. |
 | `MESA_MCP_URL` | Nexus MCP endpoint. |
 
+## Signing in
+
+First time: student ID (Mesa email or enrolment number), a password of the student's choice, and their Nexus MCP token. Nexus says who the token belongs to and the ID typed must be that same student. The token is then encrypted and kept, and is not asked for again: coming back takes the ID and password only (`/api/auth/login`). A forgotten password is reset by using First time again with the token, which also signs out other devices. Passwords are stored only as scrypt hashes (`lib/password.ts`); guesses are rate-limited per ID and per address, and a wrong ID gets the same answer as a wrong password.
+
+## The planner
+
+`/plan` shows each day hour by hour from 7 am to the student's end of day: classes, breaks and free hours (`lib/hourplan.ts`). A free hour can be planned two ways: the student writes it, or takes the suggestion. The suggestion shares the weekly study target between this term's subjects (more for focus subjects, for subjects with work due or classes this week, and for weak areas), places those hours in the free time with evenings preferred on class days, and never suggests a third hour in a row. Below it, the coming week shows hours per subject, suggested and planned. An assignment stops being planned once its day has gone: when late work is accepted with no cut-off, three days after the due date.
+
+The home page shows Nexus notifications (refreshed in the background when the last sync is over three hours old), new class notes and study invites.
+
 ## Class notes
 
 Every course in a student's current term gets notes for each recorded class, shown under **Notes** with a PDF to read in the page and download (one class, or a whole subject in one file).
@@ -57,7 +67,8 @@ Every course in a student's current term gets notes for each recorded class, sho
 How they are made:
 
 1. A student's own Nexus token is used to read the **Class Recordings** of the courses they are enrolled in this term. Each recording is a YouTube link.
-2. The captions are fetched (`lib/notes/transcript.ts`). A slide deck can be attached for a class (`lib/notes/deck.ts`); it is used for the exact spelling of terms and figures.
+2. What was said in class comes from the cheapest source that works (`transcriptFor` in `lib/notes/pipeline.ts`): a transcript already saved, then YouTube's own captions (`lib/notes/transcript.ts`), then listening to the recording in 15-minute pieces (`lib/notes/video-transcript.ts`). YouTube refuses captions to cloud servers (Vercel and GitHub both get "Sign in to confirm you're not a bot"), so on the live site it is the listening path that runs. `scripts/notes-helper.ts` is a faster, cheaper route: run on any home or office connection, it fetches captions and sends them to the app (needs `STUDYNEST_URL` and `NOTES_HELPER_SECRET`). The course's Resources text from Nexus (outline, text notes, file names) is passed to the writer too.
+   The captions are fetched (`lib/notes/transcript.ts`). A slide deck can be attached for a class (`lib/notes/deck.ts`); it is used for the exact spelling of terms and figures.
 3. The notes are written (`lib/notes/generate.ts`), then scored (`lib/notes/quality.ts`). Below 80 they are rewritten with the reviewer's complaints; the best attempt is kept. Anything under 60 is never shown to students.
 4. Notes are stored once per class and shared by everyone in the course. A student can open a class's notes only through a course they have.
 5. A daily job (`vercel.json`, `/api/cron/notes`, protected by `CRON_SECRET`) looks for new recordings and writes what is waiting. Opening Notes does the same for that student's courses.

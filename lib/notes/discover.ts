@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { getUserToken, markTokenResult } from "../nexus-token";
 import { mesaCall, NexusAuthError, type MesaCourses } from "../mesa";
@@ -8,7 +8,7 @@ interface CourseContent {
   courses: {
     courseId: string;
     course: string;
-    topics: { items: { type: string; id: string; title: string; kind: string | null; link: string | null; date: string | null }[] }[];
+    topics: { title?: string; items: { type: string; id: string; title: string; kind: string | null; category?: string | null; link: string | null; fileName?: string | null; date: string | null }[] }[];
   }[];
 }
 
@@ -65,6 +65,7 @@ export async function discoverForUser(userId: string, skipCourses: Set<string> =
                   sessionDate: item.date,
                   // a replaced video starts again; otherwise the status is left alone
                   status: sql`case when ${schema.classNotes.youtubeUrl} <> excluded.youtube_url then 'PENDING' else ${schema.classNotes.status} end`,
+                  transcript: sql`case when ${schema.classNotes.youtubeUrl} <> excluded.youtube_url then null else ${schema.classNotes.transcript} end`,
                   youtubeUrl: item.link,
                   updatedAt: new Date().toISOString(),
                 },
@@ -74,10 +75,37 @@ export async function discoverForUser(userId: string, skipCourses: Set<string> =
           }
         }
       }
+      await saveResources(token, s.courseId!, content).catch(() => {});
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   return { courses: wanted.length, recordings, queued };
+}
+
+/**
+ * The course's Resources section on Nexus, as text the note writer can use: the outline and any text notes in full,
+ * and the names of the files (Nexus does not hand out the files themselves). Fetched once per course, and again
+ * only when a class in it still has none.
+ */
+async function saveResources(token: string, courseId: string, content: CourseContent) {
+  const [missing] = await db.select({ id: schema.classNotes.id }).from(schema.classNotes).where(and(eq(schema.classNotes.courseId, courseId), isNull(schema.classNotes.resourcesText))).limit(1);
+  if (!missing) return;
+  const items = (content.courses ?? []).flatMap((c) => c.topics ?? []).flatMap((t) => (t.items ?? []).map((i) => ({ ...i, topic: t.title ?? "" })));
+  const materials = items.filter((i) => i.type === "material");
+  const parts: string[] = [];
+  for (const m of materials.filter((i) => i.kind === "text").slice(0, 5)) {
+    try {
+      const got = await mesaCall<{ text?: string | null }>(token, "get_material", { materialId: m.id });
+      const text = (got.text ?? "").replace(/\s+\n/g, "\n").trim();
+      if (text) parts.push(`## ${m.title}\n${text.slice(0, 5000)}`);
+    } catch {
+      // one unreadable note is not worth failing for
+    }
+  }
+  const files = materials.filter((i) => i.kind !== "text").map((i) => `- ${i.title}${i.fileName ? ` (${i.fileName})` : ""}${i.link ? ` ${i.link}` : ""}`);
+  if (files.length) parts.push(`## Files and links listed for this course\n${files.slice(0, 40).join("\n")}`);
+  const text = parts.join("\n\n").slice(0, 14_000) || "(nothing listed)";
+  await db.update(schema.classNotes).set({ resourcesText: text }).where(eq(schema.classNotes.courseId, courseId));
 }
 
 /** For the daily job: one pass over every connected student, reading each course once. */

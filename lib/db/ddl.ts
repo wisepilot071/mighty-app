@@ -70,5 +70,16 @@ export const MIGRATIONS: string[][] = [
   [
     "ALTER TABLE \"class_notes\" ADD COLUMN \"deck_text\" text;",
     "ALTER TABLE \"class_notes\" ADD COLUMN \"deck_name\" text;"
+  ],
+  [
+    "CREATE TABLE \"plan_hours\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL,\n\t\"date\" text NOT NULL,\n\t\"start\" text NOT NULL,\n\t\"end\" text NOT NULL,\n\t\"subject_id\" text,\n\t\"note\" text DEFAULT '' NOT NULL,\n\t\"source\" text DEFAULT 'MINE' NOT NULL,\n\t\"done\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') NOT NULL,\n\t\"updated_at\" text DEFAULT to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') NOT NULL\n);",
+    "ALTER TABLE \"class_notes\" ADD COLUMN \"transcript\" jsonb;",
+    "ALTER TABLE \"class_notes\" ADD COLUMN \"transcript_source\" text;",
+    "ALTER TABLE \"class_notes\" ADD COLUMN \"resources_text\" text;",
+    "ALTER TABLE \"users\" ADD COLUMN \"password_hash\" text;",
+    "ALTER TABLE \"plan_hours\" ADD CONSTRAINT \"plan_hours_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+    "ALTER TABLE \"plan_hours\" ADD CONSTRAINT \"plan_hours_subject_id_subjects_id_fk\" FOREIGN KEY (\"subject_id\") REFERENCES \"public\".\"subjects\"(\"id\") ON DELETE set null ON UPDATE no action;",
+    "CREATE UNIQUE INDEX \"plan_hours_slot_idx\" ON \"plan_hours\" USING btree (\"user_id\",\"date\",\"start\");",
+    "CREATE INDEX \"plan_hours_user_date_idx\" ON \"plan_hours\" USING btree (\"user_id\",\"date\");"
   ]
 ];

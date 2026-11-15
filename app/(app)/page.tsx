@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { getAcceptedTasksForDate, getRevisionDueCount } from "@/lib/data";
 import { getAttention } from "@/lib/attention";
 import { getDashboardData } from "@/lib/dashboard";
-import { buildPlanForDate } from "@/lib/plan";
+import { buildWeek } from "@/lib/hourplan";
+import { homeNotices } from "@/lib/notices";
+import { Notifications } from "@/components/dash/Notifications";
 import { todayISO, formatMinutes, formatHHMMForDisplay, nowHHMM } from "@/lib/time";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, SectionHeader } from "@/components/ui";
@@ -27,21 +29,31 @@ export default async function HomePage() {
   const user = await requireUser();
   const date = todayISO();
 
-  const [accepted, attention, plan, revisionDue, dash] = await Promise.all([
+  const [accepted, attention, week, revisionDue, dash, notices] = await Promise.all([
     getAcceptedTasksForDate(user.id, date),
     getAttention(user.id),
-    buildPlanForDate(user, date),
+    buildWeek(user),
     getRevisionDueCount(user.id, date),
     getDashboardData(user.id),
+    homeNotices(user),
   ]);
 
-  const pending = accepted.filter((a) => a.task.status !== "COMPLETED");
-  const completedToday = accepted.length - pending.length;
+  // today's activities: the hours the student planned, plus any tasks they scheduled for today
+  const todayPlan = week.days[0];
+  const hoursToday = todayPlan.slots.filter((s) => s.mine);
+  const fromHours = hoursToday
+    .filter((s) => !s.mine!.done && !s.past)
+    .map((s) => ({ task: { id: `hour-${s.start}`, title: s.mine!.note || `${s.mine!.subject ?? "Study"} time`, scheduledStart: s.start, estimatedMinutes: 60, priority: s.mine!.source === "SUGGESTED" ? "Suggested" : "My plan", status: "NOT_STARTED", actualMinutes: null as number | null }, subjectName: s.mine!.subject, subjectColor: s.mine!.color }));
+  const fromTasks = accepted.filter((a) => a.task.status !== "COMPLETED").map((a) => ({ task: { id: a.task.id, title: a.task.title, scheduledStart: a.task.scheduledStart, estimatedMinutes: a.task.estimatedMinutes, priority: a.task.priority as string, status: a.task.status, actualMinutes: a.task.actualMinutes }, subjectName: a.subjectName, subjectColor: a.subjectColor }));
+  const pending = [...fromHours, ...fromTasks].sort((x, y) => (x.task.scheduledStart ?? "99").localeCompare(y.task.scheduledStart ?? "99"));
+  const doneHours = hoursToday.filter((s) => s.mine!.done).length;
+  const doneTasks = accepted.filter((a) => a.task.status === "COMPLETED");
+  const completedToday = doneHours + doneTasks.length;
   const plannedMinutes = pending.reduce((s, a) => s + a.task.estimatedMinutes, 0);
-  const doneMinutes = accepted.filter((a) => a.task.status === "COMPLETED").reduce((s, a) => s + (a.task.actualMinutes ?? a.task.estimatedMinutes), 0);
-  const capacity = plan.capacity.usableMinutes;
-  const freeMinutes = Math.max(0, capacity - plannedMinutes);
-  const over = plannedMinutes - capacity;
+  const doneMinutes = doneHours * 60 + doneTasks.reduce((s, a) => s + (a.task.actualMinutes ?? a.task.estimatedMinutes), 0);
+  const freeMinutes = todayPlan.slots.filter((s) => s.kind === "free" && !s.past && !s.mine).length * 60;
+  const capacity = freeMinutes + plannedMinutes;
+  const over = 0;
   const next = pending[0]?.task;
   const delta = dash.weekTotal - dash.lastWeekTotal;
   const hour = Number(nowHHMM().slice(0, 2)); // India time, wherever the server runs
@@ -50,7 +62,7 @@ export default async function HomePage() {
   const lines: string[] = [];
   const dueSoon = attention.find((a) => a.id.startsWith("due:"));
   if (dueSoon) lines.push(`Heads up: ${dueSoon.title} is due soon. ${dueSoon.detail?.split(" · ")[1] ?? ""}`.trim());
-  if (next) lines.push(`Next up: ${next.title}. Small steps, big wins!`);
+  if (next) lines.push(`Next up: ${next.title.replace(/[.!?]+$/, "")}. Small steps, big wins!`);
   if (attention.some((a) => a.id === "overdue")) lines.push("One overdue thing is nagging. Knock it out first?");
   if (dash.streak > 1) lines.push(`${dash.streak}-day streak 🔥 Don't break the chain!`);
   if (pending.length === 0 && completedToday > 0) lines.push("All done for today! Rest is part of the plan 😴");
@@ -84,6 +96,10 @@ export default async function HomePage() {
         <Mascot lines={lines} />
       </div>
 
+      <div className="animate-tile" style={{ ["--d" as string]: "120ms" }}>
+        <Notifications items={notices.items} unread={notices.unread} syncedAt={notices.syncedAt} />
+      </div>
+
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* ───────── left column ───────── */}
         <div className="min-w-0 space-y-8">
@@ -101,12 +117,12 @@ export default async function HomePage() {
                   <p className="mt-1 max-w-md text-small text-[var(--tile-fg-2)]">
                     {completedToday > 0
                       ? `${completedToday} task${completedToday === 1 ? "" : "s"} finished, ${formatMinutes(doneMinutes)} studied. Go enjoy your evening.`
-                      : capacity > 0 ? `You have ${formatMinutes(capacity)} of real study time left. Let the planner fit your tasks in.` : "No realistic study window left today. Tomorrow is a fresh start."}
+                      : capacity > 0 ? `You have ${formatMinutes(capacity)} free today. Plan it hour by hour, your way or with a suggestion.` : "No free hours left today. Tomorrow is a fresh start."}
                   </p>
                 </div>
                 {completedToday === 0 && capacity > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    <Link href="/plan"><Button className="!bg-[#1a2230] !text-white">Build today&apos;s plan</Button></Link>
+                    <Link href="/plan"><Button className="!bg-[#1a2230] !text-white">Plan my free hours</Button></Link>
                     <NowButton variant="secondary" />
                   </div>
                 )}
@@ -116,7 +132,7 @@ export default async function HomePage() {
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {pending.slice(0, 4).map(({ task, subjectName, subjectColor }, i) => (
                     <li key={task.id} className={clsx("animate-tile", i === Math.min(pending.length, 4) - 1 && Math.min(pending.length, 4) % 2 === 1 && "sm:col-span-2")} style={{ ["--d" as string]: `${120 + i * 90}ms` }}>
-                      <Link href={`/plan#task-${task.id}`} className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", TILES[i % TILES.length])}>
+                      <Link href="/plan" className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", TILES[i % TILES.length])}>
                         <span className="flex items-start justify-between gap-2">
                           <span className="rounded-full bg-white/80 px-2.5 py-1 text-caption font-medium text-[#1a2230]">
                             {task.scheduledStart ? formatHHMMForDisplay(task.scheduledStart) : "Anytime"} · {formatMinutes(task.estimatedMinutes)}
@@ -160,7 +176,7 @@ export default async function HomePage() {
               <dl className="mt-2 grid grid-cols-3 gap-2 text-caption">
                 <div><dt className="text-white/70">Done today</dt><dd className="text-meta">{formatMinutes(doneMinutes)}</dd></div>
                 <div><dt className="text-white/70">Planned</dt><dd className="text-meta">{formatMinutes(plannedMinutes)}</dd></div>
-                <div><dt className="text-white/70">Buffer</dt><dd className="text-meta">{formatMinutes(plan.capacity.bufferMinutes)}</dd></div>
+                <div><dt className="text-white/70">Free</dt><dd className="text-meta">{formatMinutes(freeMinutes)}</dd></div>
               </dl>
             </div>
 

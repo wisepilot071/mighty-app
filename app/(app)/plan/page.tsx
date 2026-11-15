@@ -1,30 +1,28 @@
+import type { Metadata } from "next";
+import { and, asc, eq, gte, lte, or } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
-import { getAcceptedTasksForDate, getUnconfirmedEvents } from "@/lib/data";
-import { todayISO, formatDateLabel } from "@/lib/time";
-import { PlanClient } from "@/components/PlanClient";
+import { db, schema } from "@/lib/db";
+import { buildWeek } from "@/lib/hourplan";
+import { addDaysISO, formatRelativeDate, todayISO } from "@/lib/time";
+import { HourPlanner } from "@/components/plan/HourPlanner";
 
+export const metadata: Metadata = { title: "Plan" };
 export const dynamic = "force-dynamic";
 
 export default async function PlanPage() {
   const user = await requireUser();
-  const date = todayISO();
-
-  const accepted = await getAcceptedTasksForDate(user.id, date);
-  const unconfirmed = await getUnconfirmedEvents(user.id);
-
-  const acceptedTasks = accepted.map(({ task, subjectName, subjectColor }) => ({
-    id: task.id,
-    title: task.title,
-    subjectName,
-    subjectColor,
-    priority: task.priority,
-    taskType: task.taskType,
-    estimatedMinutes: task.estimatedMinutes,
-    status: task.status,
-    scheduledStart: task.scheduledStart,
-    scheduledEnd: task.scheduledEnd,
-    topicId: task.topicId,
-  }));
-
-  return <PlanClient date={date} dateLabel={formatDateLabel(date)} acceptedTasks={acceptedTasks} hasUnconfirmedEvents={unconfirmed.length > 0} />;
+  const today = todayISO();
+  const [week, due] = await Promise.all([
+    buildWeek(user),
+    db
+      .select({ id: schema.tasks.id, title: schema.tasks.title, deadline: schema.tasks.deadline, subject: schema.subjects.name })
+      .from(schema.tasks)
+      .leftJoin(schema.subjects, eq(schema.tasks.subjectId, schema.subjects.id))
+      .where(and(eq(schema.tasks.userId, user.id), or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")), gte(schema.tasks.deadline, today), lte(schema.tasks.deadline, addDaysISO(today, 10))))
+      .orderBy(asc(schema.tasks.deadline))
+      .limit(8),
+  ]);
+  const dueSoon = due.map((t) => ({ id: t.id, title: t.title, subject: t.subject, due: formatRelativeDate(t.deadline!, today) }));
+  // the key resets the open editor and picked day whenever the saved plan changes
+  return <HourPlanner key={week.totalPlanned} week={week} dueSoon={dueSoon} />;
 }

@@ -80,7 +80,9 @@ export async function fetchTranscript(videoUrlOrId: string): Promise<TranscriptR
     const p = await getPlayer(videoId);
     const status = p.playabilityStatus?.status;
     if (p.videoDetails?.isLive || p.videoDetails?.isUpcoming) return { ok: false, reason: "live", message: "The class is still live (or hasn't started)." };
-    if (status && status !== "OK") return { ok: false, reason: "unavailable", message: p.playabilityStatus?.reason ?? `Video not available (${status}).` };
+    const why = p.playabilityStatus?.reason ?? "";
+    if (status === "LOGIN_REQUIRED" || /not a bot|sign in to confirm/i.test(why)) return { ok: false, reason: "blocked", message: "YouTube will not hand captions to this server." };
+    if (status && status !== "OK") return { ok: false, reason: "unavailable", message: why || `Video not available (${status}).` };
     const tracks = p.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
     if (!tracks.length) return { ok: false, reason: "no-captions", message: "YouTube hasn't produced captions for this recording yet." };
 

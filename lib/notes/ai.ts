@@ -22,21 +22,23 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 /** One model call, retried when the service is busy and moved to the next model when a model is spent for the day. */
-export async function generate(contents: ContentListUnion, config: GenerateContentConfig): Promise<string> {
+export async function generate(contents: ContentListUnion, config: GenerateContentConfig, opts: { models?: string[]; timeoutMs?: number; attempts?: number } = {}): Promise<string> {
   const ai = getClient();
+  const timeout = opts.timeoutMs ?? CALL_TIMEOUT_MS;
   let lastErr: unknown;
-  for (const model of modelChain()) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  for (const model of opts.models ?? modelChain()) {
+    for (let attempt = 0; attempt < (opts.attempts ?? 3); attempt++) {
       try {
         // a call that hangs must not hold up the whole run
-        const res = await withTimeout(ai.models.generateContent({ model, contents, config: { ...config, httpOptions: { timeout: CALL_TIMEOUT_MS } } }), CALL_TIMEOUT_MS + 5_000);
+        const res = await withTimeout(ai.models.generateContent({ model, contents, config: { ...config, httpOptions: { timeout } } }), timeout + 5_000);
         const text = res.text;
         if (!text) throw new Error("The model returned nothing");
         return text;
       } catch (e) {
         lastErr = e;
         const msg = String((e as Error).message ?? e);
-        if (/RESOURCE_EXHAUSTED|429/.test(msg) && OUT_FOR_TODAY.test(msg)) break; // try the next model
+        if (/RESOURCE_EXHAUSTED|429/.test(msg) && OUT_FOR_TODAY.test(msg)) break; // spent for today: try the next model
+        if (/"code":404|no longer available|is not found/i.test(msg)) break; // retired model: try the next one
         if (!BUSY.test(msg)) throw e;
         await wait(2500 * (attempt + 1));
       }

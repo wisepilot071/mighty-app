@@ -15,6 +15,7 @@ const READ_ONLY_TOOLS = new Set([
   "get_schedule",
   "list_courses",
   "get_course_content",
+  "get_material",
   "list_assignments",
   "get_assignment",
   "get_grades",
@@ -68,6 +69,13 @@ export interface MesaSnapshot {
   grades: { assignment: string; course: string; marks: number; maxMarks: number | null; feedback: string | null }[];
   announcements: { id: string; title: string; postedAt: string }[];
   unsubmitted: { title: string; course: string | null; dueAt: string | null; allowLate: boolean; cutoffAt: string | null }[];
+  /** What Nexus has told the student lately. Text written by other people: shown as plain text only. */
+  notifications?: { id: string; type: string; title: string; body: string; read: boolean; createdAt: string; courseId: string | null }[];
+  unreadNotifications?: number;
+}
+export interface MesaNotifications {
+  unreadCount?: number;
+  notifications?: { id: string; type: string; title?: string; body?: string; read?: boolean; createdAt: string; links?: { courseId?: string } }[];
 }
 
 export interface MesaMe {

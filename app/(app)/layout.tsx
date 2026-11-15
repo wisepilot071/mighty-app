@@ -10,6 +10,7 @@ import { addDaysISO, istTime, todayISO } from "@/lib/time";
 import { Ambience } from "@/components/scene/Ambience";
 import { ChatDock } from "@/components/chat/ChatDock";
 import { PresenceBeat } from "@/components/together/PresenceBeat";
+import { AutoSync } from "@/components/AutoSync";
 
 /** Time of day in India (IST), which picks the library scene palette. */
 function daypart(): "dawn" | "day" | "dusk" | "night" {
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="app-backdrop min-h-screen md:pl-60" data-daypart={part} data-rain={urgent > 0 ? "1" : "0"}>
       <Ambience daypart={part} rain={urgent > 0} />
       <PresenceBeat />
+      <AutoSync lastSyncAt={user.lastSyncAt} />
       <Nav pendingInvites={waiting.length} account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur md:hidden">
         <Brand size={28} />

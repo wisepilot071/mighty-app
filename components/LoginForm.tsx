@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Eye, EyeOff, KeyRound } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, IdCard, KeyRound, Lock } from "lucide-react";
+import clsx from "clsx";
 import { Stage } from "@/components/onboarding/Stage";
 import { Owl } from "@/components/Owl";
 import { APP_NAME } from "@/components/Brand";
@@ -11,7 +12,7 @@ const BENEFITS = ["Reads your own courses, timetable and deadlines", "Puts your 
 
 const PRIVACY = [
   "Read-only: it can't change anything in your Nexus",
-  "Your Nexus MCP token is encrypted before it is saved",
+  "Your Nexus MCP token is asked once, then encrypted and saved",
   "Only you can open your planner",
   "Disconnect or delete everything in Settings",
 ];
@@ -24,28 +25,48 @@ function Tick({ className = "" }: { className?: string }) {
   );
 }
 
+const INPUT =
+  "min-h-13 w-full rounded-2xl border-[3px] border-[#ecdcb8] bg-cream/60 py-3 pl-11 pr-12 text-body font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-2/60 focus:border-ocean focus:bg-white";
+
+type Mode = "login" | "first";
+
 export function LoginForm() {
   const router = useRouter();
+  const [mode, setMode] = useState<Mode>("login");
+  const [id, setId] = useState("");
+  const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function connect(e: React.FormEvent) {
+  const first = mode === "first";
+  const ready = id.trim().length >= 3 && password.length >= (first ? 8 : 1) && (!first || token.trim().length >= 20);
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !ready) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token.trim() }) });
+      const res = await fetch(first ? "/api/auth/connect" : "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(first ? { id: id.trim(), password, token: token.trim() } : { id: id.trim(), password }),
+      });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't connect. Try again.");
+      if (!res.ok) throw new Error(data.error ?? "Couldn't sign you in. Try again.");
       router.push(data.next ?? "/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't connect. Try again.");
+      setError(err instanceof Error ? err.message : "Couldn't sign you in. Try again.");
       setBusy(false);
     }
+  }
+
+  function pick(m: Mode) {
+    setMode(m);
+    setError(null);
   }
 
   return (
@@ -72,61 +93,96 @@ export function LoginForm() {
         </section>
 
         <section className="mx-auto w-full max-w-md">
-          <form onSubmit={connect} className="nest-card p-6 sm:p-7 lg:-rotate-1">
-            <h2 className="text-h1 font-extrabold text-ocean-ink" style={{ fontFamily: "var(--font-display)" }}>
-              Connect your Nexus
+          <form onSubmit={submit} className="nest-card p-6 sm:p-7 lg:-rotate-1">
+            <div role="tablist" aria-label="Sign in" className="grid grid-cols-2 gap-1 rounded-2xl bg-cream-2 p-1">
+              {([["login", "Log in"], ["first", "First time"]] as const).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => pick(m)}
+                  className={clsx("min-h-11 rounded-xl text-small font-extrabold transition-colors", mode === m ? "bg-white text-ocean-ink shadow-[0_2px_0_rgb(0_0_0/0.08)]" : "text-ink-2 hover:text-ink")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <h2 className="mt-5 text-h1 font-extrabold text-ocean-ink" style={{ fontFamily: "var(--font-display)" }}>
+              {first ? "Set up your planner" : "Welcome back"}
             </h2>
-            <label htmlFor="nexus-token" className="mt-4 block text-small font-bold text-ink">
-              Your Nexus MCP token
+            <p className="mt-1 text-small font-semibold text-ink-2">
+              {first ? "Your Nexus MCP token is needed only this once. After this, your ID and password are enough." : "Your student ID and password. No token needed."}
+            </p>
+
+            <label htmlFor="student-id" className="mt-4 block text-small font-bold text-ink">
+              Student ID
             </label>
             <div className="relative mt-1.5">
-              <KeyRound size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
-              <input
-                id="nexus-token"
-                name="nexus-token"
-                type={show ? "text" : "password"}
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                autoFocus
-                placeholder="Paste your Nexus MCP token"
-                aria-invalid={!!error}
-                aria-describedby={error ? "token-error" : undefined}
-                className="min-h-13 w-full rounded-2xl border-[3px] border-[#ecdcb8] bg-cream/60 py-3 pl-11 pr-12 text-body font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-2/60 focus:border-ocean focus:bg-white"
-              />
-              <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide token" : "Show token"} className="absolute right-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-cream-2 hover:text-ink">
+              <IdCard size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
+              <input id="student-id" name="username" type="text" value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoFocus placeholder="Mesa email or enrolment number" className={INPUT} />
+            </div>
+
+            <label htmlFor="password" className="mt-4 block text-small font-bold text-ink">
+              {first ? "Choose a password" : "Password"}
+            </label>
+            <div className="relative mt-1.5">
+              <Lock size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
+              <input id="password" name="password" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={first ? "new-password" : "current-password"} placeholder={first ? "At least 8 characters" : "Your password"} className={INPUT} />
+              <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-cream-2 hover:text-ink">
                 {show ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
               </button>
             </div>
+
+            {first && (
+              <>
+                <label htmlFor="nexus-token" className="mt-4 block text-small font-bold text-ink">
+                  Your Nexus MCP token
+                </label>
+                <div className="relative mt-1.5">
+                  <KeyRound size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
+                  <input id="nexus-token" name="nexus-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Paste your Nexus MCP token" className={INPUT} />
+                </div>
+              </>
+            )}
+
             {error && (
-              <p id="token-error" role="alert" className="mt-3 rounded-xl bg-blush-soft px-3.5 py-2.5 text-small font-semibold text-[#a3243c]">
+              <p id="login-error" role="alert" className="mt-3 rounded-xl bg-blush-soft px-3.5 py-2.5 text-small font-semibold text-[#a3243c]">
                 {error}
               </p>
             )}
 
-            <button type="submit" disabled={busy || token.trim().length < 20} className="btn-chunky mt-5 w-full">
-              {busy ? "Checking with Nexus…" : "Connect"} {!busy && <ArrowRight size={19} aria-hidden />}
+            <button type="submit" disabled={busy || !ready} className="btn-chunky mt-5 w-full">
+              {busy ? (first ? "Checking with Nexus…" : "Signing in…") : first ? "Connect and start" : "Log in"} {!busy && <ArrowRight size={19} aria-hidden />}
             </button>
 
-            <details className="mt-4 text-small text-ink-2">
-              <summary className="cursor-pointer select-none font-bold text-ocean hover:underline">Where do I find it?</summary>
-              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-caption">
-                <li>
-                  Open{" "}
-                  <a href="https://students.mesaschool.co.in" target="_blank" rel="noreferrer noopener" className="font-bold text-ocean underline">
-                    Nexus
-                  </a>{" "}
-                  and sign in.
-                </li>
-                <li>
-                  Find the <span className="font-bold">Nexus MCP</span> card (&ldquo;Connect Nexus with Claude, ChatGPT &amp; Gemini&rdquo;) and open it.
-                </li>
-                <li>Copy your token from there and paste it above.</li>
-              </ol>
-            </details>
+            {first ? (
+              <details className="mt-4 text-small text-ink-2">
+                <summary className="cursor-pointer select-none font-bold text-ocean hover:underline">Where do I find the token?</summary>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-caption">
+                  <li>
+                    Open{" "}
+                    <a href="https://students.mesaschool.co.in" target="_blank" rel="noreferrer noopener" className="font-bold text-ocean underline">
+                      Nexus
+                    </a>{" "}
+                    and sign in.
+                  </li>
+                  <li>
+                    Find the <span className="font-bold">Nexus MCP</span> card (&ldquo;Connect Nexus with Claude, ChatGPT &amp; Gemini&rdquo;) and open it.
+                  </li>
+                  <li>Copy your token from there and paste it above.</li>
+                </ol>
+              </details>
+            ) : (
+              <p className="mt-4 text-small text-ink-2">
+                New here, or forgot your password?{" "}
+                <button type="button" onClick={() => pick("first")} className="font-bold text-ocean hover:underline">
+                  Use First time
+                </button>{" "}
+                with your Nexus MCP token.
+              </p>
+            )}
           </form>
 
           <div className="mt-5 rounded-[24px] border-[3px] border-sun bg-sun-soft p-5 lg:rotate-1">

@@ -26,6 +26,8 @@ export interface ClassInfo {
   durationMin: number | null;
   /** Text of the instructor's slides for this class, if available. */
   deck?: string | null;
+  /** Text from the course's Resources section on Nexus (outline, text notes, file names). */
+  resources?: string | null;
 }
 
 /** What the last attempt got wrong, passed back so the next attempt can fix it. */
@@ -73,7 +75,7 @@ RULES:
 - The SLIDE DECK, when given, is the instructor's own material. Use it for the exact spelling of terms, names and frameworks, for definitions, for the figures on the slides, and for the structure of each topic. Use the TRANSCRIPT for what was actually said, argued, asked and worked through in class. Where the two agree, write the richer version. Where the deck has something the instructor clearly did not cover, leave it out; where the class went beyond the deck, keep it. A mis-heard term in the transcript should be written as the deck spells it.
 - Write for a student who missed the class: clear, plain language, no filler, and do not start every line with "the instructor said".
 ${fixes}
-${info.deck ? `SLIDE DECK:
+${info.resources ? `COURSE RESOURCES FROM NEXUS (the course outline and reading list: use them for the right names of topics, people and frameworks and for what this session was meant to cover; do not copy in anything the class did not actually teach):\n${info.resources.slice(0, 12_000)}\n\n` : ""}${info.deck ? `SLIDE DECK:
 ${info.deck.slice(0, 60_000)}
 
 ` : ""}TRANSCRIPT:

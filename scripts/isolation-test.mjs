@@ -289,6 +289,56 @@ check("...and callers with a wrong one", r.status === 401, r.status);
 r = await nobody("POST", "/api/notes/refresh");
 check("looking for new classes needs a signed-in student", r.status === 401, r.status);
 
+// ── coming back with an ID and a password (no token)
+const login = (id, password) => call("POST", "/api/auth/login", { body: { id, password } });
+r = await login(a.email, a.password);
+check("A can log in with A's ID and password", r.status === 200 && r.json?.ok === true, r.status);
+r = await login(a.email.toUpperCase(), a.password);
+check("the ID is not case sensitive", r.status === 200, r.status);
+r = await login(a.email, b.password);
+check("B's password does not open A's account", r.status === 401, r.status);
+const wrong = await login(a.email, "definitely-not-it");
+const unknown = await login("nobody_here@test.local", "definitely-not-it");
+check("a wrong password and an unknown ID get the same answer", wrong.status === 401 && unknown.status === 401 && wrong.json?.error === unknown.json?.error, `${wrong.status}/${unknown.status}`);
+r = await login(a.email, "");
+check("an empty password is rejected", r.status === 400, r.status);
+r = await call("POST", "/api/auth/connect", { body: { id: a.email, password: "a-new-password-1", token: "x".repeat(40) } });
+check("a password cannot be reset without a token Nexus accepts", r.status === 401 || r.status === 502, r.status);
+r = await login(a.email, a.password);
+check("...and A's password still works afterwards", r.status === 200, r.status);
+let locked = false;
+for (let i = 0; i < 12; i++) {
+  const x = await login(d.email, "guess-number-" + i);
+  if (x.status === 429) { locked = true; break; }
+}
+check("guessing passwords for one ID gets locked out", locked);
+
+// ── the hour plan is private and only takes the student's own subjects
+const planDay = new Date(Date.now() + 5.5 * 3600e3 + 86400e3).toISOString().slice(0, 10); // tomorrow, India time
+r = await A("PUT", "/api/plan/hours", { date: planDay, start: "10:00", subjectId: a.subjectId, note: "A private plan" });
+check("A can plan one of A's own hours", r.status === 200, r.status);
+r = await A("PUT", "/api/plan/hours", { date: planDay, start: "11:00", subjectId: b.subjectId, note: "using B's subject" });
+check("A cannot plan with B's subject", r.status === 404, r.status);
+r = await A("PUT", "/api/plan/hours", { date: planDay, start: "10:30", note: "half past" });
+check("only whole clock hours can be planned", r.status === 400, r.status);
+r = await A("PUT", "/api/plan/hours", { date: "2020-01-01", start: "10:00", note: "long ago" });
+check("a day in the past cannot be planned", r.status === 400, r.status);
+r = await B("GET", "/plan");
+check("B's Plan page shows nothing of A's plan", r.status === 200 && !r.text.includes("A private plan"), r.status);
+r = await A("GET", "/plan");
+check("A's Plan page shows A's own plan", r.status === 200 && r.text.includes("A private plan"), r.status);
+r = await B("DELETE", "/api/plan/hours", { date: planDay });
+r = await A("GET", "/plan");
+check("B clearing B's day does not touch A's plan", r.text.includes("A private plan"), r.status);
+r = await call("PUT", "/api/plan/hours", { body: { date: planDay, start: "10:00", note: "x" } });
+check("nobody signed out can write a plan", r.status === 401, r.status);
+
+// ── the caption helper's door is shut without the secret
+r = await call("GET", "/api/cron/transcripts", {});
+check("the list of classes without a transcript needs the secret", r.status === 401, r.status);
+r = await call("POST", "/api/cron/transcripts", { body: { id: a.noteId, durationSec: 600, cues: [] }, headers: { Authorization: "Bearer wrong" } });
+check("a transcript cannot be pushed with a wrong secret", r.status === 401, r.status);
+
 // ── deleting an account erases it and leaves everyone else alone
 r = await B("DELETE", "/api/account", { confirm: "no" });
 check("account deletion needs the confirmation word", r.status === 400, r.status);

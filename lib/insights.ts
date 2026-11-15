@@ -83,7 +83,7 @@ const TEMPLATES: [RegExp, Template[]][] = [
   ],
 ];
 
-function practiceFor(area: string): Template[] {
+export function practiceFor(area: string): Template[] {
   const found = TEMPLATES.find(([re]) => re.test(area));
   if (found) return found[1];
   return [{ skill: "Active recall", activity: `Close your notes and write down everything you remember from the last ${area} session, then check what you missed.` }];
@@ -127,8 +127,12 @@ export async function findLacking(userId: string): Promise<Lacking[]> {
   const snap = await getSnapshot(userId);
   if (!snap) return [];
   const items: Lacking[] = [];
+  // Last term's marks and attendance are history: only courses in the term the student is in now count.
+  const current = new Set(snap.courses.filter((c) => !snap.currentTerm || c.term === snap.currentTerm).map((c) => cleanCourseTitle(c.title)));
+  const thisTerm = (course: string | null) => !snap.currentTerm || (!!course && current.has(cleanCourseTitle(course)));
 
   for (const g of snap.grades) {
+    if (!thisTerm(g.course)) continue;
     const area = cleanCourseTitle(g.course);
     const evidence: string[] = [];
     if (g.maxMarks) {
@@ -149,7 +153,7 @@ export async function findLacking(userId: string): Promise<Lacking[]> {
   }
 
   for (const a of snap.attendance) {
-    if (a.percentage >= 80) continue;
+    if (a.percentage >= 80 || !thisTerm(a.course) || (snap.currentTerm && a.term && a.term !== snap.currentTerm)) continue;
     items.push({
       area: cleanCourseTitle(a.course),
       severity: a.percentage < 75 ? "high" : "medium",
@@ -160,7 +164,7 @@ export async function findLacking(userId: string): Promise<Lacking[]> {
 
   const now = Date.now();
   for (const u of snap.unsubmitted) {
-    if (!u.dueAt || new Date(u.dueAt).getTime() < now) continue;
+    if (!u.dueAt || new Date(u.dueAt).getTime() < now || (u.course && !thisTerm(u.course))) continue;
     const hrs = (new Date(u.dueAt).getTime() - now) / 3600e3;
     items.push({
       area: u.course ? cleanCourseTitle(u.course) : "General",
@@ -182,7 +186,7 @@ export async function suggestMentors(userId: string, lacking: Lacking[]): Promis
   for (const l of lacking) {
     if (l.severity === "medium" && people.length >= 3) continue;
     const matches = snap.courses.filter((c) => c.instructor && cleanCourseTitle(c.title) === l.area);
-    const course = matches.find((c) => c.term === snap.currentTerm) ?? matches[0];
+    const course = snap.currentTerm ? matches.find((c) => c.term === snap.currentTerm) : matches[0];
     if (!course?.instructor || seen.has(course.instructor)) continue;
     seen.add(course.instructor);
     people.push({ who: course.instructor, course: course.title, linkedin: course.instructorLinkedIn, why: `${l.area} — ${l.reason}` });

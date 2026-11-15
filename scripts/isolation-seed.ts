@@ -7,11 +7,14 @@
 import fs from "fs";
 import { closeDb, db, dbReady, schema } from "../lib/db";
 import { randomToken, sha256 } from "../lib/crypto";
+import { hashPassword } from "../lib/password";
 
 async function student(label: string, hidden = false) {
+  const email = `student_${label.toLowerCase()}_${randomToken(4).toLowerCase()}@test.local`;
+  const password = `pw-${randomToken(9)}`;
   const [user] = await db
     .insert(schema.users)
-    .values({ name: `Student ${label}`, slug: `s-${randomToken(9)}`, nexusEnrollmentNo: `TEST_${label}_${randomToken(4)}`, onboardingComplete: true, showInDirectory: !hidden })
+    .values({ name: `Student ${label}`, slug: `s-${randomToken(9)}`, nexusEnrollmentNo: `TEST_${label}_${randomToken(4)}`, onboardingComplete: true, showInDirectory: !hidden, nexusEmail: email, passwordHash: await hashPassword(password) })
     .returning();
   const cookie = randomToken(32);
   await db.insert(schema.sessions).values({ id: sha256(cookie), userId: user.id, expiresAt: new Date(Date.now() + 86400e3).toISOString() });
@@ -39,7 +42,7 @@ async function student(label: string, hidden = false) {
       qualityGrade: "Excellent",
     })
     .returning();
-  return { id: user.id, courseId, noteId: note.id, slug: user.slug, cookie, expiredCookie, sessionHash: sha256(cookie), subjectId: subject.id, topicId: topic.id, taskId: task.id, eventId: event.id, subjectName: subject.name, taskTitle: task.title };
+  return { id: user.id, email, password, courseId, noteId: note.id, slug: user.slug, cookie, expiredCookie, sessionHash: sha256(cookie), subjectId: subject.id, topicId: topic.id, taskId: task.id, eventId: event.id, subjectName: subject.name, taskTitle: task.title };
 }
 
 async function main() {

@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { addDaysISO } from "./time";
 import { db, schema } from "./db";
 import type { CandidateTask } from "./scheduler";
 import type { Priority } from "./types";
@@ -134,7 +135,7 @@ export async function getCandidateTasksForDate(userId: string, dateISO: string):
       and(
         eq(schema.tasks.userId, userId),
         or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")),
-        or(isNull(schema.tasks.deadline), lte(schema.tasks.deadline, dateISO), eq(schema.tasks.scheduledDate, dateISO))
+        or(isNull(schema.tasks.deadline), and(gte(schema.tasks.deadline, addDaysISO(dateISO, -3)), lte(schema.tasks.deadline, addDaysISO(dateISO, 7))), eq(schema.tasks.scheduledDate, dateISO))
       )
     );
 

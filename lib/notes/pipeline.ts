@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { fetchTranscript, transcriptText, type Cue } from "./transcript";
+import { listenToVideo } from "./video-transcript";
 import { generateNotes, type ClassInfo, type Feedback } from "./generate";
 import { GOOD_ENOUGH, PUBLISH_MIN, scoreNotes } from "./quality";
 import type { NotesDoc, QualityReport } from "./types";
@@ -41,6 +42,26 @@ export async function writeBestNotes(info: ClassInfo, cues: Cue[], opts: { maxAt
 
 type Row = typeof schema.classNotes.$inferSelect;
 
+type Got = ({ ok: true; cues: Cue[]; durationSec: number; source: string }) | { ok: false; reason: "live" | "no-captions" | "unavailable" | "blocked" | "error"; message: string };
+
+/**
+ * What was said in a class, from the cheapest source that works: the copy already saved, then YouTube's own
+ * captions, then (on servers YouTube will not hand captions to) listening to the recording.
+ */
+export async function transcriptFor(row: Pick<Row, "transcript" | "transcriptSource" | "youtubeUrl">, budgetMs: number): Promise<Got> {
+  if (row.transcript?.length) {
+    const cues = row.transcript;
+    return { ok: true, cues, durationSec: cues[cues.length - 1].t + 30, source: row.transcriptSource ?? "upload" };
+  }
+  const captions = await fetchTranscript(row.youtubeUrl);
+  if (captions.ok) return { ok: true, cues: captions.cues, durationSec: captions.durationSec, source: "captions" };
+  if (captions.reason === "unavailable" || captions.reason === "live") return captions;
+  if (process.env.NOTES_LISTEN === "off") return captions;
+  const heard = await listenToVideo(row.youtubeUrl, { budgetMs: Math.max(60_000, budgetMs - 60_000) });
+  if (heard.ok) return { ok: true, cues: heard.cues, durationSec: heard.durationSec, source: "listened" };
+  return heard;
+}
+
 /** Takes one queued class, and either finishes it or puts it back with a reason and a later retry time. */
 export async function processNote(id: string, budgetMs = 240_000): Promise<Row["status"] | "SKIPPED"> {
   const now = Date.now();
@@ -70,20 +91,31 @@ export async function processNote(id: string, budgetMs = 240_000): Promise<Row["
   };
 
   try {
-    const t = await fetchTranscript(row.youtubeUrl);
-    if (!t.ok) {
-      if (t.reason === "unavailable") {
-        await put({ status: "FAILED", lastError: t.message });
+    const got = await transcriptFor(row, budgetMs);
+    if (!got.ok) {
+      if (got.reason === "unavailable") {
+        await put({ status: "FAILED", lastError: got.message });
         return "FAILED";
       }
-      if (t.reason === "live" || t.reason === "no-captions") return retryLater("WAITING", t.message, row.attempts < 6 ? 45 : 360, 24);
-      return retryLater("WAITING", t.message, 120, 10); // blocked or error
+      // out of allowance, or a server YouTube will not talk to: wait without using up attempts
+      if (got.reason === "blocked") {
+        await put({ status: "WAITING", lastError: got.message, nextAttemptAt: iso(Date.now() + minutes(120)), attempts: Math.max(0, row.attempts - 1) });
+        return "WAITING";
+      }
+      return retryLater("WAITING", got.message, row.attempts < 6 ? 45 : 360, 24);
     }
+    const t = got;
     const chars = t.cues.reduce((n, c) => n + c.text.length + 1, 0);
-    if (chars < 1500) return retryLater("WAITING", "The captions are still very short. Waiting for the full recording.", 60, 12);
+    if (chars < 1500) return retryLater("WAITING", "The recording is still very short. Waiting for the full class.", 60, 12);
+    if (!row.transcript) await db.update(schema.classNotes).set({ transcript: t.cues, transcriptSource: got.source, transcriptChars: chars, durationMin: Math.round(t.durationSec / 60) }).where(eq(schema.classNotes.id, id));
+    // not enough time left to write and check the notes properly: the transcript is saved, the next run writes them
+    if (budgetMs - (Date.now() - now) < 150_000) {
+      await put({ status: "PENDING", lastError: null, nextAttemptAt: null, attempts: Math.max(0, row.attempts - 1) });
+      return "PENDING";
+    }
 
-    const info: ClassInfo = { courseTitle: row.courseTitle, instructor: row.instructor, sessionTitle: row.sessionTitle, sessionDate: row.sessionDate, durationMin: Math.round(t.durationSec / 60), deck: row.deckText };
-    const { notes, quality } = await writeBestNotes(info, t.cues, { budgetMs });
+    const info: ClassInfo = { courseTitle: row.courseTitle, instructor: row.instructor, sessionTitle: row.sessionTitle, sessionDate: row.sessionDate, durationMin: Math.round(t.durationSec / 60), deck: row.deckText, resources: row.resourcesText };
+    const { notes, quality } = await writeBestNotes(info, t.cues, { budgetMs: budgetMs - (Date.now() - now) - 20_000 });
     const publish = quality.score >= PUBLISH_MIN;
     await put({
       status: publish ? "READY" : "REVIEW",
@@ -116,9 +148,9 @@ export async function processNote(id: string, budgetMs = 240_000): Promise<Row["
 export async function regenerateNote(id: string, log?: (m: string) => void) {
   const [row] = await db.select().from(schema.classNotes).where(eq(schema.classNotes.id, id)).limit(1);
   if (!row) throw new Error("No such class");
-  const t = await fetchTranscript(row.youtubeUrl);
+  const t = await transcriptFor(row, 600_000);
   if (!t.ok) throw new Error(t.message);
-  const info: ClassInfo = { courseTitle: row.courseTitle, instructor: row.instructor, sessionTitle: row.sessionTitle, sessionDate: row.sessionDate, durationMin: Math.round(t.durationSec / 60), deck: row.deckText };
+  const info: ClassInfo = { courseTitle: row.courseTitle, instructor: row.instructor, sessionTitle: row.sessionTitle, sessionDate: row.sessionDate, durationMin: Math.round(t.durationSec / 60), deck: row.deckText, resources: row.resourcesText };
   const { notes, quality } = await writeBestNotes(info, t.cues, { budgetMs: 600_000, log });
   if (row.qualityScore !== null && quality.score < row.qualityScore) return { replaced: false, before: row.qualityScore, after: quality.score };
   await db

@@ -1,7 +1,7 @@
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { db, schema } from "./db";
 import { HttpError } from "./http";
-import { mesaCall, NexusAuthError, type MesaAnnouncements, type MesaAssignments, type MesaAttendance, type MesaCourse, type MesaCourses, type MesaGrades, type MesaMe, type MesaSchedule, type MesaSnapshot } from "./mesa";
+import { type MesaNotifications, mesaCall, NexusAuthError, type MesaAnnouncements, type MesaAssignments, type MesaAttendance, type MesaCourse, type MesaCourses, type MesaGrades, type MesaMe, type MesaSchedule, type MesaSnapshot } from "./mesa";
 import { getUserToken, markTokenResult } from "./nexus-token";
 import { setSnapshot } from "./snapshot";
 import { addDaysISO, istDate, istNow, istTime } from "./time";
@@ -57,6 +57,11 @@ export interface SyncResult {
  * subjects for the current term's courses, the class calendar, open assignments as tasks, and a snapshot.
  * Never touches anyone else's rows: every write is scoped to `userId`.
  */
+/** How long a late-accepted assignment with no cut-off stays in the plan after its due date. */
+const LATE_GRACE_MS = 3 * 86400e3;
+
+const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ");
+
 export async function syncNexus(userId: string): Promise<SyncResult> {
   const token = await getUserToken(userId);
   const now = new Date();
@@ -81,6 +86,17 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
     }
     await markTokenResult(userId, "Nexus could not be reached");
     throw new HttpError(502, "Couldn't reach Nexus just now. Try again in a minute.");
+  }
+
+  // notifications are a nice-to-have: a failure here must not stop the sync
+  let notifications: NonNullable<MesaSnapshot["notifications"]> = [];
+  let unreadNotifications = 0;
+  try {
+    const n = await mesaCall<MesaNotifications>(token, "list_notifications", { limit: 40, sinceDays: 21 });
+    unreadNotifications = n.unreadCount ?? 0;
+    notifications = (n.notifications ?? []).map((x) => ({ id: x.id, type: x.type, title: decode(String(x.title ?? "")).slice(0, 200), body: decode(String(x.body ?? "")).slice(0, 400), read: !!x.read, createdAt: x.createdAt, courseId: x.links?.courseId ?? null }));
+  } catch {
+    notifications = [];
   }
 
   const allCourses = courses.courses ?? [];
@@ -153,6 +169,7 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
     const unsubmitted: MesaSnapshot["unsubmitted"] = [];
     const toInsert: (typeof schema.tasks.$inferInsert)[] = [];
     const toClose: string[] = [];
+    const toDrop: string[] = [];
     for (const a of assignments.assignments ?? []) {
       const marker = `mesa:${a.id}`;
       const local = byMarker.get(marker);
@@ -163,7 +180,12 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
       unsubmitted.push({ title: a.title, course: a.course, dueAt: a.dueAt, allowLate: !!a.allowLate, cutoffAt: a.cutoffAt });
       const subject = subjectForCourseTitle(a.course);
       const thisTerm = !a.course || !!subject;
-      const deadlineOpen = !a.dueAt || new Date(a.dueAt) > now || (a.allowLate && (!a.cutoffAt || new Date(a.cutoffAt) > now));
+      // Still worth planning for: not due yet, or late work is accepted and either the cut-off is ahead or, when
+      // Nexus gives no cut-off, the due date was within the last few days. After that the day has gone.
+      const due = a.dueAt ? new Date(a.dueAt).getTime() : null;
+      const lateOpen = !!a.allowLate && (a.cutoffAt ? new Date(a.cutoffAt) > now : due !== null && now.getTime() - due < LATE_GRACE_MS);
+      const deadlineOpen = due === null || due > now.getTime() || lateOpen;
+      if (local && !deadlineOpen && local.status === "NOT_STARTED" && local.source === "MESA") toDrop.push(local.id);
       if (!thisTerm || !deadlineOpen || graded.has(a.id) || local) continue;
       const days = a.dueAt ? Math.ceil((new Date(a.dueAt).getTime() - now.getTime()) / 86400e3) : null;
       toInsert.push({
@@ -179,6 +201,7 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
       });
     }
     if (toInsert.length) await tx.insert(schema.tasks).values(toInsert);
+    if (toDrop.length) await tx.delete(schema.tasks).where(and(eq(schema.tasks.userId, userId), inArray(schema.tasks.id, toDrop)));
     if (toClose.length) await tx.update(schema.tasks).set({ status: "COMPLETED", updatedAt: new Date().toISOString() }).where(and(eq(schema.tasks.userId, userId), inArray(schema.tasks.id, toClose)));
 
 
@@ -197,6 +220,8 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
     grades: (grades.assignmentMarks ?? []).map((g) => ({ assignment: g.assignment, course: g.course, marks: Number(g.marks), maxMarks: g.maxMarks == null ? null : Number(g.maxMarks), feedback: g.feedback })),
     announcements: (ann.announcements ?? []).map((a) => ({ id: a.id, title: a.title, postedAt: a.postedAt })),
     unsubmitted,
+    notifications,
+    unreadNotifications,
   };
   await setSnapshot(userId, snapshot);
   await db
