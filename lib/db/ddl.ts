@@ -81,5 +81,11 @@ export const MIGRATIONS: string[][] = [
     "ALTER TABLE \"plan_hours\" ADD CONSTRAINT \"plan_hours_subject_id_subjects_id_fk\" FOREIGN KEY (\"subject_id\") REFERENCES \"public\".\"subjects\"(\"id\") ON DELETE set null ON UPDATE no action;",
     "CREATE UNIQUE INDEX \"plan_hours_slot_idx\" ON \"plan_hours\" USING btree (\"user_id\",\"date\",\"start\");",
     "CREATE INDEX \"plan_hours_user_date_idx\" ON \"plan_hours\" USING btree (\"user_id\",\"date\");"
+  ],
+  [
+    "ALTER TABLE \"users\" ADD COLUMN \"notifications_seen_at\" text;",
+    "ALTER TABLE \"users\" ADD COLUMN \"calendar_feed_hash\" text;",
+    "ALTER TABLE \"users\" ADD COLUMN \"calendar_feed_salt\" text;",
+    "CREATE UNIQUE INDEX \"users_calendar_feed_idx\" ON \"users\" USING btree (\"calendar_feed_hash\");"
   ]
 ];

@@ -339,6 +339,46 @@ check("the list of classes without a transcript needs the secret", r.status === 
 r = await call("POST", "/api/cron/transcripts", { body: { id: a.noteId, durationSec: 600, cues: [] }, headers: { Authorization: "Bearer wrong" } });
 check("a transcript cannot be pushed with a wrong secret", r.status === 401, r.status);
 
+// ── phone calendar links: a secret per student, opening only that student's schedule
+r = await call("POST", "/api/calendar/feed", {});
+check("nobody signed out can make a calendar link", r.status === 401, r.status);
+r = await A("POST", "/api/calendar/feed");
+const aFeed = r.json?.url ?? "";
+check("A can make A's calendar link", r.status === 200 && /\/api\/ical\/[A-Za-z0-9_-]{43}\.ics$/.test(aFeed), `${r.status} ${aFeed}`);
+r = await B("POST", "/api/calendar/feed");
+const bFeed = r.json?.url ?? "";
+const feedPath = (u) => u.replace(/^https?:\/\/[^/]+/, "");
+r = await call("GET", feedPath(aFeed));
+check("A's calendar link opens without a cookie, as a calendar", r.status === 200 && r.type.startsWith("text/calendar") && r.text.startsWith("BEGIN:VCALENDAR"), `${r.status} ${r.type}`);
+check("A's calendar holds A's own plan", r.text.includes("A private plan"), r.text.slice(0, 120));
+check("A's calendar holds nothing of B's", !r.text.includes("B secret") && !r.text.includes(b.taskId), "leak");
+r = await call("GET", feedPath(bFeed));
+check("B's calendar holds nothing of A's", r.status === 200 && !r.text.includes("A private plan"), r.status);
+const forged = feedPath(aFeed).replace(/([A-Za-z0-9_-])\.ics$/, (m, ch) => `${ch === "A" ? "B" : "A"}.ics`);
+r = await call("GET", forged);
+check("a guessed or altered calendar link opens nothing", r.status === 404 && !r.text.includes("BEGIN:VCALENDAR"), r.status);
+r = await call("GET", "/api/ical/not-a-real-link.ics");
+check("a junk calendar link opens nothing", r.status === 404, r.status);
+r = await A("GET", "/api/calendar/feed");
+check("Settings shows A the same link again", r.status === 200 && r.json?.url === aFeed, r.json?.url);
+r = await A("POST", "/api/calendar/feed");
+const aFeed2 = r.json?.url ?? "";
+r = await call("GET", feedPath(aFeed));
+check("a replaced calendar link stops working at once", r.status === 404 && aFeed2 !== aFeed, r.status);
+r = await A("DELETE", "/api/calendar/feed");
+r = await call("GET", feedPath(aFeed2));
+check("turning calendar sync off kills the link", r.status === 404, r.status);
+r = await B("GET", "/api/calendar/feed");
+check("A turning sync off leaves B's link alone", r.json?.url === bFeed, r.json?.url);
+
+// ── notifications
+r = await call("POST", "/api/notifications/seen", {});
+check("nobody signed out can mark notifications seen", r.status === 401, r.status);
+r = await A("POST", "/api/notifications/seen");
+check("A can mark A's notifications seen", r.status === 200, r.status);
+r = await A("GET", "/notifications");
+check("A's notifications page shows nothing of B's", r.status === 200 && !r.text.includes("B secret"), r.status);
+
 // ── deleting an account erases it and leaves everyone else alone
 r = await B("DELETE", "/api/account", { confirm: "no" });
 check("account deletion needs the confirmation word", r.status === 400, r.status);

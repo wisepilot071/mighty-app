@@ -25,7 +25,7 @@ export const POST = open(async (req) => {
     .where(or(sql`lower(${schema.users.nexusEmail}) = ${id}`, sql`lower(${schema.users.nexusEnrollmentNo}) = ${id}`))
     .limit(1);
   const ok = await verifyPassword(password, user?.passwordHash);
-  if (!user || !ok) throw new HttpError(401, "That student ID or password isn't right. If this is your first time, or you forgot your password, use First time with your Nexus MCP token.");
+  if (!user || !ok) throw new HttpError(401, "That student ID or password isn't right. New here? Use First time. Forgot your password? Use Forgot password with your Nexus MCP token.");
 
   await createSession(user.id);
   return Response.json({ ok: true, next: user.onboardingComplete ? "/" : "/onboarding", name: user.name });

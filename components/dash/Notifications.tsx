@@ -45,9 +45,9 @@ function Row({ n }: { n: Notice }) {
 }
 
 /** What is new for this student: Nexus announcements, fresh class notes and study invites. */
-export function Notifications({ items, unread, syncedAt }: { items: Notice[]; unread: number; syncedAt: string | null }) {
-  const top = items.slice(0, 4);
-  const rest = items.slice(4, 30);
+export function Notifications({ items, unread, syncedAt, show = 4 }: { items: Notice[]; unread: number; syncedAt: string | null; show?: number }) {
+  const top = items.slice(0, show);
+  const rest = items.slice(show, 60);
   return (
     <section aria-labelledby="notif-h" id="notifications">
       <div className="mb-3 flex items-center justify-between gap-3">

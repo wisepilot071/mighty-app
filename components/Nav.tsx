@@ -14,6 +14,7 @@ import {
   CalendarDays,
   ClipboardList,
   Settings,
+  Bell,
   Menu,
   X,
   type LucideIcon,
@@ -29,6 +30,7 @@ interface Item {
 
 const PRIMARY: Item[] = [
   { href: "/", label: "Home", icon: Home },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/plan", label: "Plan", icon: ListChecks },
   { href: "/insights", label: "Growth", icon: TrendingUp },
   { href: "/subjects", label: "Subjects", icon: BookOpen },
@@ -71,7 +73,7 @@ function SideLink({ item, pathname, badge = 0 }: { item: Item; pathname: string;
   );
 }
 
-export function Nav({ account, pendingInvites = 0 }: { account: React.ReactNode; pendingInvites?: number }) {
+export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { account: React.ReactNode; pendingInvites?: number; unreadNotices?: number }) {
   const pathname = usePathname();
   // The sheet belongs to the page it was opened on, so navigating closes it without an effect.
   const [moreFor, setMoreFor] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export function Nav({ account, pendingInvites = 0 }: { account: React.ReactNode;
           <Brand size={34} tone="light" />
         </Link>
         <div className="flex flex-col gap-0.5">
-          {PRIMARY.map((i) => <SideLink key={i.href} item={i} pathname={pathname} badge={i.href === "/together" ? pendingInvites : 0} />)}
+          {PRIMARY.map((i) => <SideLink key={i.href} item={i} pathname={pathname} badge={i.href === "/together" ? pendingInvites : i.href === "/notifications" ? unreadNotices : 0} />)}
         </div>
         <p className="mb-1.5 mt-7 px-3 text-caption font-medium text-white/40">Manage</p>
         <div className="flex flex-col gap-0.5">

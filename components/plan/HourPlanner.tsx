@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BookOpen, Check, Coffee, Pencil, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { BookOpen, Check, Coffee, Pencil, Plus, Smartphone, Sparkles, Trash2, UserPlus, Users, Wand2, X } from "lucide-react";
 import clsx from "clsx";
 import type { DayPlan, HourSlot, WeekPlan } from "@/lib/hourplan";
 import { formatHHMMForDisplay } from "@/lib/time";
@@ -57,7 +57,7 @@ function Editor({ slot, pickable, onSave, onCancel, busy }: { slot: HourSlot; pi
   );
 }
 
-export function HourPlanner({ week, dueSoon }: { week: WeekPlan; dueSoon: { id: string; title: string; subject: string | null; due: string }[] }) {
+export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; dueSoon: { id: string; title: string; subject: string | null; due: string }[]; friends?: string[] }) {
   const router = useRouter();
   const toast = useToast();
   const [date, setDate] = useState(week.days[0].date);
@@ -83,6 +83,9 @@ export function HourPlanner({ week, dueSoon }: { week: WeekPlan; dueSoon: { id: 
   const freeLeft = day.slots.filter((s) => s.kind === "free" && !s.past && !s.mine).length;
   const untaken = day.slots.filter((s) => s.suggestion && !s.mine).length;
   const gone = day.slots.filter((s) => s.past && !s.mine && s.kind === "free").length;
+  // the hours before the student's own study window start (one quiet line instead of a row per hour)
+  const firstOn = day.slots.findIndex((s) => s.kind !== "off");
+  const offUntil = firstOn > 0 ? day.slots[firstOn - 1].end : null;
   const max = Math.max(1, ...week.subjects.map((s) => Math.max(s.suggestedHours, s.plannedHours)));
 
   const lines = [
@@ -92,7 +95,12 @@ export function HourPlanner({ week, dueSoon }: { week: WeekPlan; dueSoon: { id: 
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Plan" emoji="🗓️" description="Your free hours, one by one. Write your own plan or take the suggestion, then see the week ahead." />
+      <PageHeader
+        title="Plan"
+        emoji="🗓️"
+        description="Your free hours, one by one. Write your own plan or take the suggestion, then see the week ahead."
+        actions={<Link href="/settings#phone-calendar" className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-small font-semibold text-fg shadow-1 ring-1 ring-border hover:bg-sunken"><Smartphone size={15} aria-hidden /> Put it on my phone</Link>}
+      />
       <Mascot lines={lines} />
 
       {/* day picker */}
@@ -140,10 +148,15 @@ export function HourPlanner({ week, dueSoon }: { week: WeekPlan; dueSoon: { id: 
       {/* hour by hour */}
       <Card padding="none" className="overflow-hidden !rounded-[var(--radius-tile)]">
         <ol className="divide-y divide-border">
+          {offUntil && (
+            <li className="bg-sunken/50 px-4 py-2 text-caption text-fg-3">
+              Your study hours start at {formatHHMMForDisplay(offUntil)}, so nothing is planned before that. <Link href="/settings" className="font-semibold text-accent hover:underline">Change my hours</Link>
+            </li>
+          )}
           {gone > 0 && (
             <li className="bg-sunken/50 px-4 py-2 text-caption text-fg-3">Earlier hours today have passed.</li>
           )}
-          {day.slots.filter((s) => !(s.past && !s.mine && s.kind === "free")).map((s) => {
+          {day.slots.filter((s) => s.kind !== "off" && !(s.past && !s.mine && s.kind === "free")).map((s) => {
             const time = (
               <span className="w-[4.75rem] shrink-0 pt-0.5 text-caption font-semibold tabular-nums text-fg-2">
                 {formatHHMMForDisplay(s.start)}
@@ -256,6 +269,31 @@ export function HourPlanner({ week, dueSoon }: { week: WeekPlan; dueSoon: { id: 
             Hours go first to your focus subjects, then to subjects with work due or classes this week. Change your focus subjects or weekly target in Settings and this changes with them.
           </p>
         </Card>
+      </section>
+
+      <section aria-labelledby="friends-h">
+        <SectionHeader
+          title={`Your friends on StudyNest${friends.length ? ` (${friends.length})` : ""}`}
+          action={<Link href="/together" className="text-small font-semibold text-accent hover:underline">{friends.length ? "Study together" : "Find friends"}</Link>}
+        />
+        {friends.length === 0 ? (
+          <Card variant="flat" padding="sm" className="flex items-center gap-3 !rounded-[var(--radius-tile)] text-small text-fg-2">
+            <UserPlus size={16} className="shrink-0 text-accent" aria-hidden />
+            No friends added yet. Find classmates by name in Study together and invite them.
+          </Card>
+        ) : (
+          <Card padding="sm" className="!rounded-[var(--radius-tile)]">
+            <ul className="flex flex-wrap gap-2">
+              {friends.map((name, i) => (
+                <li key={`${name}-${i}`} className="flex items-center gap-2 rounded-full bg-sunken py-1 pl-1 pr-3 text-small font-medium">
+                  <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-caption font-bold text-accent">{name.charAt(0)}</span>
+                  {name}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex items-center gap-1.5 text-caption text-fg-3"><Users size={13} aria-hidden /> Only names are shown. Your plan and free hours stay private.</p>
+          </Card>
+        )}
       </section>
 
       {dueSoon.length > 0 && (

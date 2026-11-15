@@ -28,7 +28,7 @@ function Tick({ className = "" }: { className?: string }) {
 const INPUT =
   "min-h-13 w-full rounded-2xl border-[3px] border-[#ecdcb8] bg-cream/60 py-3 pl-11 pr-12 text-body font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-2/60 focus:border-ocean focus:bg-white";
 
-type Mode = "login" | "first";
+type Mode = "login" | "first" | "reset";
 
 export function LoginForm() {
   const router = useRouter();
@@ -40,7 +40,9 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const first = mode === "first";
+  // "First time" and "Forgot password" are the same check: the Nexus MCP token proves who you are
+  const first = mode !== "login";
+  const reset = mode === "reset";
   const ready = id.trim().length >= 3 && password.length >= (first ? 8 : 1) && (!first || token.trim().length >= 20);
 
   async function submit(e: React.FormEvent) {
@@ -100,9 +102,9 @@ export function LoginForm() {
                   key={m}
                   type="button"
                   role="tab"
-                  aria-selected={mode === m}
+                  aria-selected={mode === m || (m === "first" && reset)}
                   onClick={() => pick(m)}
-                  className={clsx("min-h-11 rounded-xl text-small font-extrabold transition-colors", mode === m ? "bg-white text-ocean-ink shadow-[0_2px_0_rgb(0_0_0/0.08)]" : "text-ink-2 hover:text-ink")}
+                  className={clsx("min-h-11 rounded-xl text-small font-extrabold transition-colors", mode === m || (m === "first" && reset) ? "bg-white text-ocean-ink shadow-[0_2px_0_rgb(0_0_0/0.08)]" : "text-ink-2 hover:text-ink")}
                 >
                   {label}
                 </button>
@@ -110,10 +112,14 @@ export function LoginForm() {
             </div>
 
             <h2 className="mt-5 text-h1 font-extrabold text-ocean-ink" style={{ fontFamily: "var(--font-display)" }}>
-              {first ? "Set up your planner" : "Welcome back"}
+              {reset ? "Reset your password" : first ? "Set up your planner" : "Welcome back"}
             </h2>
             <p className="mt-1 text-small font-semibold text-ink-2">
-              {first ? "Your Nexus MCP token is needed only this once. After this, your ID and password are enough." : "Your student ID and password. No token needed."}
+              {reset
+                ? "Prove it's you with your Nexus MCP token, then choose a new password. Your plan, notes and friends stay exactly as they are."
+                : first
+                  ? "Your Nexus MCP token is needed only this once. After this, your ID and password are enough."
+                  : "Your student ID and password. No token needed."}
             </p>
 
             <label htmlFor="student-id" className="mt-4 block text-small font-bold text-ink">
@@ -125,7 +131,7 @@ export function LoginForm() {
             </div>
 
             <label htmlFor="password" className="mt-4 block text-small font-bold text-ink">
-              {first ? "Choose a password" : "Password"}
+              {reset ? "New password" : first ? "Choose a password" : "Password"}
             </label>
             <div className="relative mt-1.5">
               <Lock size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
@@ -134,6 +140,14 @@ export function LoginForm() {
                 {show ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
               </button>
             </div>
+
+            {!first && (
+              <p className="mt-2 text-right">
+                <button type="button" onClick={() => pick("reset")} className="text-small font-bold text-ocean hover:underline">
+                  Forgot password?
+                </button>
+              </p>
+            )}
 
             {first && (
               <>
@@ -154,9 +168,18 @@ export function LoginForm() {
             )}
 
             <button type="submit" disabled={busy || !ready} className="btn-chunky mt-5 w-full">
-              {busy ? (first ? "Checking with Nexus…" : "Signing in…") : first ? "Connect and start" : "Log in"} {!busy && <ArrowRight size={19} aria-hidden />}
+              {busy ? (first ? "Checking with Nexus…" : "Signing in…") : reset ? "Set new password" : first ? "Connect and start" : "Log in"} {!busy && <ArrowRight size={19} aria-hidden />}
             </button>
 
+            {reset && (
+              <p className="mt-4 text-small text-ink-2">
+                Remembered it?{" "}
+                <button type="button" onClick={() => pick("login")} className="font-bold text-ocean hover:underline">
+                  Back to Log in
+                </button>
+                . Setting a new password signs you out on your other devices.
+              </p>
+            )}
             {first ? (
               <details className="mt-4 text-small text-ink-2">
                 <summary className="cursor-pointer select-none font-bold text-ocean hover:underline">Where do I find the token?</summary>
@@ -176,7 +199,7 @@ export function LoginForm() {
               </details>
             ) : (
               <p className="mt-4 text-small text-ink-2">
-                New here, or forgot your password?{" "}
+                New here?{" "}
                 <button type="button" onClick={() => pick("first")} className="font-bold text-ocean hover:underline">
                   Use First time
                 </button>{" "}

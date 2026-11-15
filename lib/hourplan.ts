@@ -35,7 +35,8 @@ export interface Suggestion {
 export interface HourSlot {
   start: string;
   end: string;
-  kind: "free" | "class" | "break";
+  /** "off" = before the student's own study hours (they chose them in onboarding / Settings) */
+  kind: "free" | "class" | "break" | "off";
   label: string | null;
   /** already over (today only) */
   past: boolean;
@@ -118,8 +119,10 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
   const today = todayISO();
   const end = addDaysISO(today, PLAN_DAYS - 1);
   const nowMin = toMinutes(istNow().slice(11, 16));
-  const endHour = Math.max(DAY_START_HOUR + 6, Math.floor(toMinutes(user.dailyEndTime) / 60));
+  const { startHour: gridStart, endHour } = gridHours(user);
+  const windowEnd = toMinutes(user.dailyEndTime);
   const eveningFrom = Math.floor(toMinutes(user.earliestStudyStart) / 60);
+  const windowStart = toMinutes(user.earliestStudyStart);
 
   const [subjects, events, tasks, mineRows, lacking] = await Promise.all([
     db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, user.id), eq(schema.subjects.archived, false))),
@@ -147,7 +150,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
     }
     classSubjects.set(date, withClass);
     const slots: HourSlot[] = [];
-    for (let h = DAY_START_HOUR; h < endHour; h++) {
+    for (let h = gridStart; h < endHour; h++) {
       const a = h * 60;
       const b = a + 60;
       const overlap = (s: string, e: string) => Math.max(0, Math.min(b, toMinutes(e)) - Math.max(a, toMinutes(s)));
@@ -158,7 +161,8 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       slots.push({
         start: toHHMM(a),
         end: toHHMM(b),
-        kind: inClass.length ? "class" : onBreak.length ? "break" : "free",
+        // hours before the student's own study window are never planned for them (unless they planned it themselves)
+        kind: inClass.length ? "class" : onBreak.length ? "break" : (a + 30 <= windowStart || b - 30 >= windowEnd) && !row ? "off" : "free",
         label: inClass.length ? [...new Set(inClass.map((e) => cleanCourseTitle(e.title)))].join(" / ") : onBreak.length ? onBreak.map((x) => x.label).join(" / ") : null,
         past: d === 0 && b - nowMin < 30, // less than half the hour is left
         mine: row ? { subjectId: row.subjectId, subject: subj?.name ?? null, color: subj?.color ?? null, note: row.note, source: row.source === "SUGGESTED" ? "SUGGESTED" : "MINE", done: row.done } : null,
@@ -296,9 +300,16 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
   };
 }
 
+/** The clock hours shown on a day: from 7 am (or earlier, for an early starter) to the end of the student's day. */
+function gridHours(user: User): { startHour: number; endHour: number } {
+  const startHour = Math.min(DAY_START_HOUR, Math.floor(toMinutes(user.earliestStudyStart) / 60));
+  const endHour = Math.min(23, Math.max(startHour + 1, Math.ceil(toMinutes(user.dailyEndTime) / 60)));
+  return { startHour, endHour };
+}
+
 /** The clock hours a student may plan on a given day (used to check what a request asks for). */
 export function validSlot(user: User, start: string): boolean {
   const m = toMinutes(start);
-  const endHour = Math.max(DAY_START_HOUR + 6, Math.floor(toMinutes(user.dailyEndTime) / 60));
-  return m % 60 === 0 && m / 60 >= DAY_START_HOUR && m / 60 < endHour;
+  const { startHour, endHour } = gridHours(user);
+  return m % 60 === 0 && m / 60 >= startHour && m / 60 < endHour;
 }

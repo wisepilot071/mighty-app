@@ -263,3 +263,17 @@ export async function sessionAction(me: User, sessionId: string, action: "join" 
   if (action === "join") await db.insert(schema.togetherJoins).values({ sessionId: session.id, userId: me.id }).onConflictDoNothing();
   else await db.update(schema.togetherSessions).set({ status: "ENDED", endedAt: new Date().toISOString() }).where(eq(schema.togetherSessions.id, session.id));
 }
+
+/**
+ * The friends a student has on StudyNest (accepted study buddies), for the Plan page. Names only: nothing about
+ * when a friend is free, online or what they are studying.
+ */
+export async function friendsOnApp(me: User): Promise<string[]> {
+  const other = alias(schema.users, "other");
+  const rows = await db
+    .select({ name: other.name })
+    .from(schema.studyBuddies)
+    .innerJoin(other, eq(other.id, sql`case when ${schema.studyBuddies.requesterId} = ${me.id} then ${schema.studyBuddies.addresseeId} else ${schema.studyBuddies.requesterId} end`))
+    .where(and(eq(schema.studyBuddies.status, "ACCEPTED"), or(eq(schema.studyBuddies.requesterId, me.id), eq(schema.studyBuddies.addresseeId, me.id))));
+  return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b));
+}

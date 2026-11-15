@@ -54,9 +54,15 @@ export const users = pgTable(
     /** Whether classmates can find this student by name and invite them to study together. Names only, nothing else. */
     showInDirectory: boolean("show_in_directory").notNull().default(true),
     lastSeenAt: text("last_seen_at"),
+    /** When the student last opened their notifications; anything newer counts as new. */
+    notificationsSeenAt: text("notifications_seen_at"),
+    /** SHA-256 of the secret in the student's private calendar feed link (phone calendar sync). Null = feed off. */
+    calendarFeedHash: text("calendar_feed_hash"),
+    /** Random value the feed link is derived from (HMAC with the server key), so Settings can show the link again. */
+    calendarFeedSalt: text("calendar_feed_salt"),
     ...timestamps,
   },
-  (t) => [uniqueIndex("users_enrollment_idx").on(t.nexusEnrollmentNo)]
+  (t) => [uniqueIndex("users_enrollment_idx").on(t.nexusEnrollmentNo), uniqueIndex("users_calendar_feed_idx").on(t.calendarFeedHash)]
 );
 
 /** The student's Nexus token, encrypted (AES-256-GCM). Kept apart from users so it is never selected by accident. */

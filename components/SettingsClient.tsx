@@ -11,6 +11,7 @@ import { ProfilePhoto } from "./ProfilePhoto";
 import { PrioritiesCard, type PrioritySubject } from "./settings/PrioritiesCard";
 import { ConnectionCard, type ConnectionInfo } from "./settings/ConnectionCard";
 import { VisibilityCard } from "./settings/VisibilityCard";
+import { PhoneCalendarCard } from "./settings/PhoneCalendarCard";
 import { toMinutes } from "@/lib/time";
 import type { ProtectedBreak } from "@/lib/types";
 
@@ -81,6 +82,8 @@ export function SettingsClient({ initial, profile, subjects, connection, showInD
       <PrioritiesCard subjects={subjects} />
 
       <VisibilityCard initial={showInDirectory} />
+
+      <PhoneCalendarCard />
 
       <ConnectionCard info={connection} />
 

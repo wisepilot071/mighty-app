@@ -11,7 +11,10 @@ import type { Notice } from "@/components/dash/Notifications";
  */
 export async function homeNotices(user: User): Promise<{ items: Notice[]; unread: number; syncedAt: string | null }> {
   const snap = await getSnapshot(user.id);
-  const items: Notice[] = (snap?.notifications ?? []).map((n) => ({ id: `nx-${n.id}`, kind: "nexus" as const, title: n.title, body: n.body, at: n.createdAt, unread: !n.read }));
+  // anything that arrived after the student last opened their notifications counts as new
+  const seen = user.notificationsSeenAt ? Date.parse(user.notificationsSeenAt) : 0;
+  const fresh = (at: string) => (Date.parse(at) || 0) > seen;
+  const items: Notice[] = (snap?.notifications ?? []).map((n) => ({ id: `nx-${n.id}`, kind: "nexus" as const, title: n.title, body: n.body, at: n.createdAt, unread: !n.read && fresh(n.createdAt) }));
 
   const mine = await db
     .select({ courseId: schema.subjects.nexusCourseId })
@@ -20,13 +23,13 @@ export async function homeNotices(user: User): Promise<{ items: Notice[]; unread
   const courseIds = mine.map((m) => m.courseId!).filter(Boolean);
   if (courseIds.length) {
     const since = new Date(Date.now() - 3 * 86400e3).toISOString();
-    const fresh = await db
+    const ready = await db
       .select({ id: schema.classNotes.id, courseId: schema.classNotes.courseId, course: schema.classNotes.courseTitle, session: schema.classNotes.sessionTitle, at: schema.classNotes.generatedAt })
       .from(schema.classNotes)
       .where(and(inArray(schema.classNotes.courseId, courseIds), eq(schema.classNotes.status, "READY"), gte(schema.classNotes.generatedAt, since)))
       .orderBy(desc(schema.classNotes.generatedAt))
       .limit(8);
-    for (const n of fresh) items.push({ id: `nt-${n.id}`, kind: "notes", title: `Class notes are ready: ${n.course.replace(/\s+with\s+.+$/i, "")}, ${n.session}`, at: n.at ?? since, unread: true, href: `/notes/${n.courseId}/${n.id}` });
+    for (const n of ready) items.push({ id: `nt-${n.id}`, kind: "notes", title: `Class notes are ready: ${n.course.replace(/\s+with\s+.+$/i, "")}, ${n.session}`, at: n.at ?? since, unread: fresh(n.at ?? since), href: `/notes/${n.courseId}/${n.id}` });
   }
 
   const other = alias(schema.users, "other");
@@ -38,6 +41,6 @@ export async function homeNotices(user: User): Promise<{ items: Notice[]; unread
   for (const i of invites) items.push({ id: `iv-${i.id}`, kind: "invite", title: `${i.name} invited you to study together`, at: i.at, unread: true, href: "/together" });
 
   items.sort((a, b) => b.at.localeCompare(a.at));
-  const unread = (snap?.unreadNotifications ?? 0) > 0 ? items.filter((i) => i.unread).length : items.filter((i) => i.unread && i.kind !== "nexus").length;
+  const unread = items.filter((i) => i.unread).length;
   return { items, unread, syncedAt: snap?.syncedAt ?? null };
 }

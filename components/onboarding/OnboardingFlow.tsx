@@ -35,6 +35,14 @@ const MAX_FOCUS = 3;
 const NEXUS_MESSAGES = ["Opening your Nexus", "Counting your courses", "Finding this term's timetable", "Spotting your deadlines", "Lining up your subjects"];
 const BUILD_MESSAGES = ["Stacking up your books", "Pulling up chairs for your study group", "Hitting the books", "Putting your classes on the calendar", "Placing your focus subjects first"];
 
+/** Starting points only: nothing is chosen for the student, they pick one (or their own) and fine-tune it. */
+const PRESETS: { label: string; emoji: string; start: number; end: number }[] = [
+  { label: "Early bird", emoji: "🌅", start: 6 * 60, end: 12 * 60 },
+  { label: "Daytime", emoji: "☀️", start: 9 * 60, end: 18 * 60 },
+  { label: "Evenings", emoji: "🌇", start: 17 * 60, end: 22 * 60 },
+  { label: "Night owl", emoji: "🦉", start: 20 * 60, end: 23 * 60 + 45 },
+];
+
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const snap = (v: number) => Math.round(v / 15) * 15;
 
@@ -50,10 +58,14 @@ export function OnboardingFlow({ name }: { name: string }) {
   const [subjects, setSubjects] = useState<SubjectRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [prio, setPrio] = useState<Record<string, Choice>>({});
-  const [start, setStart] = useState(18 * 60);
-  const [end, setEnd] = useState(23 * 60);
-  const [breakOn, setBreakOn] = useState(true);
-  const [breakStart, setBreakStart] = useState(20 * 60 + 30);
+  // each student chooses their own hours: nothing here is pre-filled from anyone else's routine
+  const [windowChosen, setWindowChosen] = useState(false);
+  const [preset, setPreset] = useState<string | null>(null);
+  const [start, setStart] = useState(6 * 60);
+  const [end, setEnd] = useState(23 * 60 + 45);
+  const [breakChosen, setBreakChosen] = useState(false);
+  const [breakOn, setBreakOn] = useState(false);
+  const [breakStart, setBreakStart] = useState(6 * 60);
   const [breakLen, setBreakLen] = useState(30);
   const [hours, setHours] = useState(15);
   const [visible, setVisible] = useState(true);
@@ -97,8 +109,8 @@ export function OnboardingFlow({ name }: { name: string }) {
     [
       subjects ? `Hi ${first}! I found ${subjects.length} course${subjects.length === 1 ? "" : "s"} for this term 📚` : `Hi ${first}! I'm ${MASCOT_NAME}. Reading your Nexus…`,
       "Which ones matter most right now? You decide.",
-      "When do you study best? Drag the sun and the moon.",
-      "Protect a break. Every owl needs snacks ☕",
+      "When are YOU free to study? Pick what fits, then fine-tune it.",
+      "Want a protected break? Your call. Every owl needs snacks ☕",
       "That's everything. Ready for lift-off?",
     ][step] ?? "";
 
@@ -140,7 +152,21 @@ export function OnboardingFlow({ name }: { name: string }) {
     }
   }
 
-  const canContinue = (step !== 0 || !!subjects) && !(step === 2 && windowError);
+  const canContinue = (step !== 0 || !!subjects) && !(step === 2 && (!windowChosen || windowError)) && !(step === 3 && !breakChosen);
+
+  function pickPreset(p: { label: string; start: number; end: number } | null) {
+    setPreset(p?.label ?? "own");
+    setStart(p?.start ?? 6 * 60);
+    setEnd(p?.end ?? 23 * 60 + 45);
+    setWindowChosen(true);
+  }
+
+  function chooseBreak(on: boolean) {
+    setBreakOn(on);
+    setBreakChosen(true);
+    // start the break in the middle of the student's own window; they move it from there
+    if (on) setBreakStart(snap(start + (end - start - breakLen) / 2));
+  }
 
   return (
     <Stage>
@@ -247,6 +273,29 @@ export function OnboardingFlow({ name }: { name: string }) {
               <div>
                 <h2 className={H2}>Your study window</h2>
                 <p className={SUB}>Nothing is ever scheduled outside it. We won&apos;t pretend you have more time than you do.</p>
+                <div role="radiogroup" aria-label="When you study" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {[...PRESETS, null].map((p) => {
+                    const label = p?.label ?? "My own hours";
+                    const on = preset === (p?.label ?? "own");
+                    return (
+                      <button
+                        key={label}
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => pickPreset(p)}
+                        className={clsx("flex min-h-20 flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] px-2 py-2 text-center text-small font-extrabold transition-all", on ? "border-ocean bg-ocean text-white shadow-[0_3px_0_var(--ocean-dark)]" : "border-[#f0e2c6] bg-cream-2 text-ink hover:bg-white")}
+                      >
+                        <span className="text-xl" aria-hidden>{p?.emoji ?? "✏️"}</span>
+                        {label}
+                        <span className={clsx("text-caption font-semibold", on ? "text-white/85" : "text-ink-2")}>{p ? `${formatHHMMForDisplay(toHHMM(p.start))} – ${formatHHMMForDisplay(toHHMM(p.end))}` : "Set it below"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!windowChosen ? (
+                  <p className="mt-5 text-center text-small font-semibold text-ink-2">Pick the one closest to your day. You can fine-tune it next, and change it any time in Settings.</p>
+                ) : (
+                <>
                 <div className="mt-6"><DayTrack start={start} end={end} /></div>
                 <div className="mt-4 grid gap-1 sm:grid-cols-2 sm:gap-6">
                   <label className="block">
@@ -255,13 +304,15 @@ export function OnboardingFlow({ name }: { name: string }) {
                   </label>
                   <label className="block">
                     <span className="flex items-baseline justify-between text-small font-bold text-ink"><span>🌙 Day ends</span><span className="text-meta font-extrabold text-ocean-ink">{formatHHMMForDisplay(toHHMM(end))}</span></span>
-                    <input type="range" className="day-range" style={{ ["--thumb" as string]: "#e5455f" }} min={18 * 60} max={DAY_MAX - 15} step={15} value={end} onChange={(e) => setEnd(snap(Number(e.target.value)))} aria-label="Day ends" />
+                    <input type="range" className="day-range" style={{ ["--thumb" as string]: "#e5455f" }} min={DAY_MIN + 60} max={DAY_MAX - 15} step={15} value={end} onChange={(e) => setEnd(snap(Number(e.target.value)))} aria-label="Day ends" />
                   </label>
                 </div>
                 <p className="text-center text-small font-semibold text-ink-2">
                   That&apos;s <span className="text-h3 font-extrabold text-ocean-ink"><CountUp value={Math.max(0, windowMin)} kind="minutes" /></span> a day of real study time.
                 </p>
                 {windowError && <p role="alert" className="mx-auto mt-2 max-w-sm rounded-xl bg-blush-soft px-3 py-2 text-center text-caption font-semibold text-[#a3243c]">{windowError}</p>}
+                </>
+                )}
 
                 <div className="mt-6 flex items-center justify-center gap-5 border-t-[3px] border-dashed border-[#f0e2c6] pt-5">
                   <button onClick={() => setHours((h) => Math.max(3, h - 1))} aria-label="Fewer weekly hours" className={ROUND_BTN}><Minus size={18} aria-hidden /></button>
@@ -280,13 +331,18 @@ export function OnboardingFlow({ name }: { name: string }) {
                 <h2 className={H2}>Protect a break</h2>
                 <p className={SUB}>This time stays yours. Study is never placed in it.</p>
                 <div className="mt-6"><DayTrack start={start} end={end} breakStart={breakOn ? bs : undefined} breakEnd={breakOn ? bs + breakLen : undefined} /></div>
-                <div className="mt-4 flex justify-center">
-                  <button role="switch" aria-checked={breakOn} onClick={() => setBreakOn((v) => !v)} className="inline-flex min-h-11 items-center gap-2.5 rounded-full border-[3px] border-[#f0e2c6] bg-cream-2 px-4 text-small font-extrabold text-ink transition-colors hover:bg-white">
-                    <span className={clsx("relative h-7 w-12 rounded-full transition-colors duration-300", breakOn ? "bg-leaf" : "bg-[#d9c9a6]")}>
-                      <span className={clsx("absolute top-0.5 size-6 rounded-full bg-white shadow transition-all duration-300", breakOn ? "left-[1.5rem]" : "left-0.5")} />
-                    </span>
-                    {breakOn ? "I want a protected break" : "No break for me"}
-                  </button>
+                <div role="radiogroup" aria-label="Protected break" className="mt-4 flex flex-wrap justify-center gap-2">
+                  {([[true, "☕ Yes, protect a break"], [false, "No break for me"]] as const).map(([v, label]) => (
+                    <button
+                      key={String(v)}
+                      role="radio"
+                      aria-checked={breakChosen && breakOn === v}
+                      onClick={() => chooseBreak(v)}
+                      className={clsx("min-h-11 rounded-full border-[3px] px-5 text-small font-extrabold transition-all", breakChosen && breakOn === v ? "border-leaf bg-leaf text-white shadow-[0_3px_0_rgb(0_0_0/0.15)]" : "border-[#f0e2c6] bg-cream-2 text-ink hover:bg-white")}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
                 {breakOn && (
                   <div className="animate-enter mt-3 grid gap-1 sm:grid-cols-2 sm:gap-6">

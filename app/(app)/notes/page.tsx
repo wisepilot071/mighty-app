@@ -15,7 +15,7 @@ export default async function NotesPage() {
   const working = courses.some((c) => c.total > c.ready);
   return (
     <div className="space-y-6">
-      <PageHeader title="Notes" emoji="📝" description={`Class notes for every subject in ${user.currentTerm ?? "your term"}, written from the recordings and updated daily.`} actions={<NotesRefresher working={working} />} />
+      <PageHeader title="Notes" emoji="📝" description={`Class notes for every subject in ${user.currentTerm ?? "your term"}, written from the recordings. New notes are made every evening at 7:00 PM (India time).`} actions={<NotesRefresher working={working} />} />
       {courses.length === 0 ? (
         <EmptyState icon={NotebookText} title="No subjects yet" description="Your subjects come from Nexus. Connect Nexus in Settings and they will appear here." />
       ) : (

@@ -7,7 +7,9 @@ import { getAttention } from "@/lib/attention";
 import { getDashboardData } from "@/lib/dashboard";
 import { buildWeek } from "@/lib/hourplan";
 import { homeNotices } from "@/lib/notices";
-import { Notifications } from "@/components/dash/Notifications";
+import { Deadlines } from "@/components/dash/Deadlines";
+import { upcomingDeadlines } from "@/lib/deadlines";
+import { NotificationBell } from "@/components/NotificationBell";
 import { todayISO, formatMinutes, formatHHMMForDisplay, nowHHMM } from "@/lib/time";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, SectionHeader } from "@/components/ui";
@@ -29,13 +31,14 @@ export default async function HomePage() {
   const user = await requireUser();
   const date = todayISO();
 
-  const [accepted, attention, week, revisionDue, dash, notices] = await Promise.all([
+  const [accepted, attention, week, revisionDue, dash, notices, deadlines] = await Promise.all([
     getAcceptedTasksForDate(user.id, date),
     getAttention(user.id),
     buildWeek(user),
     getRevisionDueCount(user.id, date),
     getDashboardData(user.id),
     homeNotices(user),
+    upcomingDeadlines(user),
   ]);
 
   // today's activities: the hours the student planned, plus any tasks they scheduled for today
@@ -84,11 +87,14 @@ export default async function HomePage() {
             {hour < 12 ? "Let's make today count." : hour < 18 ? "Afternoon push. You've got this." : "Evening mode: calm, focused, done."}
           </p>
         </div>
+        <div className="flex items-center gap-3">
+        <NotificationBell unread={notices.unread} className="hidden md:flex" />
         <div className="flex items-center gap-3 rounded-full bg-surface py-1.5 pl-1.5 pr-4 shadow-1 ring-1 ring-border">
           <span className="flex">
             <Avatar slug={user.slug} name={user.name} avatar={user.avatar} size={36} className="ring-2 ring-surface" />
           </span>
           <span className="text-small font-medium">{user.name}</span>
+        </div>
         </div>
       </SceneBanner>
 
@@ -97,7 +103,7 @@ export default async function HomePage() {
       </div>
 
       <div className="animate-tile" style={{ ["--d" as string]: "120ms" }}>
-        <Notifications items={notices.items} unread={notices.unread} syncedAt={notices.syncedAt} />
+        <Deadlines items={deadlines} unread={notices.unread} />
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
