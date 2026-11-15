@@ -1,3 +1,4 @@
+import type { AnnouncementFact } from "./announcement-facts";
 const URL_ = process.env.MESA_MCP_URL || "https://students.mesaschool.co.in/mcp";
 
 /** A plausible Nexus MCP token: one unbroken run of URL-safe characters. Nexus itself decides whether it is real. */
@@ -72,6 +73,8 @@ export interface MesaSnapshot {
   /** What Nexus has told the student lately. Text written by other people: shown as plain text only. */
   notifications?: { id: string; type: string; title: string; body: string; read: boolean; createdAt: string; courseId: string | null }[];
   unreadNotifications?: number;
+  /** Deadlines and exams stated in announcement text, keyed by announcement id (read once per announcement). */
+  announcementFacts?: Record<string, AnnouncementFact[]>;
 }
 export interface MesaNotifications {
   unreadCount?: number;
@@ -109,5 +112,5 @@ export interface MesaCourses {
   courses: MesaCourse[];
 }
 export interface MesaAnnouncements {
-  announcements: MesaSnapshot["announcements"];
+  announcements: (MesaSnapshot["announcements"][number] & { body?: string | null; course?: string | null })[];
 }

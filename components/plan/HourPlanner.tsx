@@ -275,7 +275,7 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
           )}
           <p className="mt-4 flex items-start gap-2 rounded-xl bg-sunken px-3 py-2 text-caption text-fg-2">
             <Sparkles size={14} className="mt-0.5 shrink-0" aria-hidden />
-            Hours go first to your focus subjects, then to subjects with work due or classes this week. Change your focus subjects or weekly target in Settings and this changes with them.
+            Hours go first to subjects with an exam coming up and to your focus subjects, then to subjects with work due or classes this week. Before an exam, the suggestion turns into revision. Change your focus subjects or weekly target in Settings and this changes with them.
           </p>
         </Card>
       </section>

@@ -12,6 +12,8 @@ import { db, schema } from "./db";
 import type { User } from "./auth";
 import { cleanCourseTitle } from "./nexus-sync";
 import { findLacking, practiceFor } from "./insights";
+import { upcomingExams, type Exam } from "./key-dates";
+import { getSnapshot } from "./snapshot";
 import { addDaysISO, istNow, toHHMM, toMinutes, todayISO, weekdayLabel } from "./time";
 
 const DAY_START_HOUR = 7;
@@ -113,6 +115,8 @@ function largestRemainder(shares: number[], total: number, caps?: number[]): num
   return out;
 }
 
+/** "Mon 23 Nov": exams can be more than a week away, so the weekday alone is not enough */
+const examDay = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const dayName = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 
 export async function buildWeek(user: User): Promise<WeekPlan> {
@@ -124,7 +128,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
   const eveningFrom = Math.floor(toMinutes(user.earliestStudyStart) / 60);
   const windowStart = toMinutes(user.earliestStudyStart);
 
-  const [subjects, events, tasks, mineRows, lacking] = await Promise.all([
+  const [subjects, events, tasks, mineRows, lacking, exams] = await Promise.all([
     db.select().from(schema.subjects).where(and(eq(schema.subjects.userId, user.id), eq(schema.subjects.archived, false))),
     db.select().from(schema.calendarEvents).where(and(eq(schema.calendarEvents.userId, user.id), eq(schema.calendarEvents.confirmed, true), gte(schema.calendarEvents.date, today), lte(schema.calendarEvents.date, addDaysISO(end, 1)))),
     db
@@ -133,6 +137,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       .where(and(eq(schema.tasks.userId, user.id), or(eq(schema.tasks.status, "NOT_STARTED"), eq(schema.tasks.status, "IN_PROGRESS")), gte(schema.tasks.deadline, today), lte(schema.tasks.deadline, addDaysISO(end, 3)))),
     db.select().from(schema.planHours).where(and(eq(schema.planHours.userId, user.id), gte(schema.planHours.date, today), lte(schema.planHours.date, end))),
     findLacking(user.id).catch(() => []),
+    getSnapshot(user.id).then((snap) => upcomingExams(user.id, snap, PLAN_DAYS + 7)).catch(() => [] as Exam[]),
   ]);
   const current = subjects.filter((s) => !user.currentTerm || !s.term || s.term === user.currentTerm);
   const byId = new Map(subjects.map((s) => [s.id, s]));
@@ -176,18 +181,35 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
   const weak = new Map<string, string>();
   for (const l of lacking) if (!weak.has(l.area)) weak.set(l.area, l.reason);
   const classesThisWeek = (id: string) => days.filter((d) => classSubjects.get(d.date)?.has(id)).length;
+  // exams: one for a subject ("Operations mid-term") or for the whole cohort ("Mid Term Exam")
+  const examsBySubject = new Map<string, Exam>();
+  const cohortExams: Exam[] = [];
+  for (const e of exams) {
+    const s = (e.course ? subjectForEvent(e.course, current) : null) ?? subjectForEvent(e.title, current);
+    if (s) {
+      if (!examsBySubject.has(s.id)) examsBySubject.set(s.id, e);
+    } else cohortExams.push(e);
+  }
+  const cohortExam = cohortExams[0] ?? null;
+  const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400e3);
   const dueFor = (id: string) => tasks.filter((t) => t.subjectId === id && t.deadline).sort((x, y) => x.deadline!.localeCompare(y.deadline!))[0] ?? null;
 
   const info = current.map((s) => {
     const classes = classesThisWeek(s.id);
     const due = dueFor(s.id);
     const weakWhy = weak.get(s.name) ?? null;
+    const exam = examsBySubject.get(s.id) ?? null;
+    const examIn = exam ? daysUntil(today, exam.date) : null;
+    // a cohort-wide exam week lifts every subject that is being taught right now
+    const cohort = cohortExam && classes > 0 && daysUntil(today, cohortExam.date) <= 10 ? cohortExam : null;
     let weight = (BASE[s.priority] ?? 1) * (1 + 0.35 * Math.min(classes, 4)) + (due ? 1.5 : 0) + (weakWhy ? 0.6 : 0);
-    if (!classes && !due && !weakWhy && (s.priority === "P2" || s.priority === "P3")) weight *= 0.2;
-    const why = [s.priority === "P0" ? "Focus subject" : s.priority === "P1" ? "Needs extra work" : null, due ? `"${due.title}" due ${dayName(due.deadline!)}` : null, classes ? `${classes} class day${classes === 1 ? "" : "s"} this week` : null, weakWhy]
+    if (examIn !== null) weight += examIn <= 3 ? 6 : examIn <= 7 ? 4 : 2;
+    if (cohort) weight += 1;
+    if (!classes && !due && !weakWhy && examIn === null && (s.priority === "P2" || s.priority === "P3")) weight *= 0.2;
+    const why = [exam ? `Exam ${examDay(exam.date)}` : null, s.priority === "P0" ? "Focus subject" : s.priority === "P1" ? "Needs extra work" : null, due ? `"${due.title}" due ${dayName(due.deadline!)}` : null, cohort ? `${cohort.title} ${examDay(cohort.date)}` : null, classes ? `${classes} class day${classes === 1 ? "" : "s"} this week` : null, weakWhy]
       .filter(Boolean)
       .join(" · ");
-    return { s, classes, due, weakWhy, weight, why: why || "No class or deadline this week" };
+    return { s, classes, due, weakWhy, exam, cohort, weight, why: why || "No class or deadline this week" };
   });
 
   const targetHours = Math.min(35, Math.max(4, Math.round(user.weeklyTargetMinutes / 60)));
@@ -240,7 +262,8 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
         const daysToDue = x.due ? Math.max(0, Math.round((Date.parse(x.due.deadline!) - Date.parse(d.date)) / 86400e3)) : null;
         if (x.due && x.due.deadline! < d.date && left <= 0) continue;
         const afterClass = today_.has(x.s.id) && toMinutes(slot.start) >= eveningFrom * 60 - 120;
-        const score = left + (daysToDue !== null ? 6 / (daysToDue + 1) : 0) + (afterClass ? 2 : 0) + (tomorrow.has(x.s.id) ? 1 : 0) + (x.s.priority === "P0" ? 3 : x.s.priority === "P1" ? 1.5 : 0) - (onDay.get(x.s.id) ?? 0) * 4;
+        const daysToExam = x.exam && x.exam.date > d.date ? daysUntil(d.date, x.exam.date) : null;
+        const score = left + (daysToDue !== null ? 6 / (daysToDue + 1) : 0) + (daysToExam !== null ? 8 / daysToExam : 0) + (afterClass ? 2 : 0) + (tomorrow.has(x.s.id) ? 1 : 0) + (x.s.priority === "P0" ? 3 : x.s.priority === "P1" ? 1.5 : 0) - (onDay.get(x.s.id) ?? 0) * 4;
         if (score > bestScore) {
           bestScore = score;
           best = x;
@@ -258,7 +281,19 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       const idea = ideas[n % ideas.length];
       let note: string;
       let why: string;
-      if (dueStill) {
+      // revise for an exam in the days before it (never on the exam day itself), unless work is due sooner
+      const examAhead = x.exam && x.exam.date > d.date && daysUntil(d.date, x.exam.date) <= 7 ? x.exam : null;
+      const cohortAhead = !examAhead && x.cohort && x.cohort.date > d.date && daysUntil(d.date, x.cohort.date) <= 7 ? x.cohort : null;
+      if (examAhead && !(dueStill && dueStill.deadline! < examAhead.date)) {
+        const daysLeft = daysUntil(d.date, examAhead.date);
+        note = daysLeft === 1
+          ? `Last look before tomorrow's ${examAhead.title}: go over your key terms and answer the "Check yourself" questions in Notes without looking.`
+          : `Revise for the ${examAhead.title} on ${examDay(examAhead.date)}: reread one class's notes, then answer its "Check yourself" questions without looking.`;
+        why = `Exam ${daysLeft === 1 ? "tomorrow" : examDay(examAhead.date)}`;
+      } else if (cohortAhead && !dueStill) {
+        note = `Revise ${x.s.name} for the ${cohortAhead.title} on ${examDay(cohortAhead.date)}: reread one class's notes, then test yourself with its "Check yourself" questions.`;
+        why = `${cohortAhead.title} ${examDay(cohortAhead.date)}`;
+      } else if (dueStill) {
         note = `Work on "${dueStill.title}"${n > 0 ? ": finish and check it" : ": get the first draft done"}.`;
         why = `Due ${dueStill.deadline === d.date ? "today" : dayName(dueStill.deadline!)}`;
       } else if (today_.has(x.s.id)) {

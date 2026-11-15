@@ -4,6 +4,7 @@ import { HttpError } from "./http";
 import { type MesaNotifications, mesaCall, NexusAuthError, type MesaAnnouncements, type MesaAssignments, type MesaAttendance, type MesaCourse, type MesaCourses, type MesaGrades, type MesaMe, type MesaSchedule, type MesaSnapshot } from "./mesa";
 import { getUserToken, markTokenResult } from "./nexus-token";
 import { setSnapshot } from "./snapshot";
+import { readAnnouncementFacts, type AnnouncementFact } from "./announcement-facts";
 import { addDaysISO, istDate, istNow, istTime } from "./time";
 
 /** "Data 102 with Vinay Sharma" -> "Data 102". The student sees course names, not instructor lines. */
@@ -213,7 +214,20 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
 
   const { subjects, fresh, toInsert, toClose, unsubmitted } = out;
 
-  // ── 4. snapshot + profile facts
+  // ── 4. deadlines and exams stated only in announcement text: each announcement is read once, then remembered
+  const [prevRow] = await db.select({ data: schema.nexusSnapshots.data }).from(schema.nexusSnapshots).where(eq(schema.nexusSnapshots.userId, userId)).limit(1);
+  const prevFacts = (prevRow?.data as MesaSnapshot | undefined)?.announcementFacts ?? {};
+  const liveIds = new Set((ann.announcements ?? []).map((a) => a.id));
+  const announcementFacts: Record<string, AnnouncementFact[]> = Object.fromEntries(Object.entries(prevFacts).filter(([id]) => liveIds.has(id)));
+  const unread = (ann.announcements ?? [])
+    .filter((a) => !(a.id in announcementFacts) && a.body)
+    .map((a) => ({ id: a.id, title: decode(a.title), body: decode(String(a.body)), course: a.course ? cleanCourseTitle(a.course) : null, postedAt: a.postedAt }));
+  if (unread.length) {
+    const read = await readAnnouncementFacts(unread);
+    if (read) Object.assign(announcementFacts, read);
+  }
+
+  // ── 5. snapshot + profile facts
   const snapshot: MesaSnapshot = {
     syncedAt: now.toISOString(),
     profile: me ? { name: me.name, enrollmentNo: me.enrollmentNo, program: me.program, batch: me.batch } : null,
@@ -225,6 +239,7 @@ export async function syncNexus(userId: string): Promise<SyncResult> {
     unsubmitted,
     notifications,
     unreadNotifications,
+    announcementFacts,
   };
   await setSnapshot(userId, snapshot);
   await db
