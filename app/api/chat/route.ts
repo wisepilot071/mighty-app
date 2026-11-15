@@ -1,12 +1,13 @@
 import type { Content, Part } from "@google/genai";
-import { GEMINI_MODEL, getClient, isGeminiConfigured } from "@/lib/gemini";
+import { AiAllowanceSpent, AiBusy, allowanceBackAt, getClient, isGeminiConfigured, withModelFallback } from "@/lib/gemini";
 import { buildChatContext } from "@/lib/chat-context";
 import { TOOL_DECLARATIONS, runTool } from "@/lib/chat-tools";
 import { authed, HttpError, rateLimit, readJson } from "@/lib/http";
 
 const MAX_TURNS = 16;
 const MAX_CHARS = 2000;
-const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 3;
+const CHAT_PER_DAY = 40;
 
 const SYSTEM = `You are Nesty, the study copilot inside StudyNest, talking with one college student at Mesa School of Business.
 You help with their Nexus profile (classes, marks, attendance, assignments, announcements), their calendar and free time, mentors, and what to prioritise.
@@ -30,7 +31,15 @@ interface Msg {
 
 export const POST = authed(async (request, user) => {
   if (!isGeminiConfigured()) throw new HttpError(503, "The copilot isn't switched on here yet.");
-  await rateLimit(`chat:${user.id}`, 60, 3600);
+  // a fair daily share per student keeps the shared AI bill predictable
+  try {
+    await rateLimit(`chat:${user.id}`, 15, 600);
+    await rateLimit(`chat:day:${user.id}`, CHAT_PER_DAY, 86_400);
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 429)
+      throw new HttpError(429, `You've reached today's ${CHAT_PER_DAY} questions for Nesty. Your plan, notes and deadlines all still work, and Nesty is back tomorrow.`);
+    throw err;
+  }
 
   const body = await readJson<{ messages?: unknown }>(request, 60_000);
   const messages: Msg[] = (Array.isArray(body.messages) ? body.messages : [])
@@ -46,11 +55,13 @@ export const POST = authed(async (request, user) => {
     const sources = new Set<string>();
 
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const res = await ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents,
-        config: { systemInstruction: `${SYSTEM}\n\nCURRENT DATA (JSON):\n${context}`, tools: [{ functionDeclarations: TOOL_DECLARATIONS }], temperature: 0.4 },
-      });
+      const res = await withModelFallback((model) =>
+        ai.models.generateContent({
+          model,
+          contents,
+          config: { systemInstruction: `${SYSTEM}\n\nCURRENT DATA (JSON):\n${context}`, tools: [{ functionDeclarations: TOOL_DECLARATIONS }], temperature: 0.4 },
+        }),
+      );
 
       const calls = res.functionCalls;
       if (!calls || calls.length === 0) {
@@ -70,6 +81,9 @@ export const POST = authed(async (request, user) => {
     }
     return Response.json({ reply: "That needed more lookups than I'm allowed in one go. Try a narrower question.", sources: [...sources] });
   } catch (err) {
+    if (err instanceof AiAllowanceSpent)
+      throw new HttpError(503, `Nesty has used up today's AI allowance for everyone on StudyNest. It's back at ${allowanceBackAt()} (India time). Your plan, notes and deadlines all still work.`);
+    if (err instanceof AiBusy) throw new HttpError(503, "Lots of students are asking Nesty right now. Try again in a minute.");
     console.error("chat failed:", err instanceof Error ? err.message : "unknown");
     throw new HttpError(502, "I couldn't reach the AI service just now. Try again in a moment.");
   }

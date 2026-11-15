@@ -5,9 +5,8 @@ import { ChevronLeft, ExternalLink, ListChecks, HelpCircle, BookMarked } from "l
 import { requireUser } from "@/lib/auth";
 import { noteForUser } from "@/lib/notes/access";
 import { pathId } from "@/lib/validate";
-import type { NotesDoc, QualityReport } from "@/lib/notes/types";
+import type { NotesDoc } from "@/lib/notes/types";
 import { Card, SectionHeader } from "@/components/ui";
-import { QualityDetails } from "@/components/notes/Quality";
 import { PdfCard } from "@/components/notes/PdfCard";
 
 export const metadata: Metadata = { title: "Class notes" };
@@ -27,7 +26,6 @@ export default async function NotePage({ params }: { params: Promise<{ courseId:
   const row = await noteForUser(user, id);
   if (!row || row.status !== "READY" || !row.notes || row.courseId !== p.courseId) notFound();
   const n = row.notes as NotesDoc;
-  const q = row.quality as QualityReport | null;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Link href={`/notes/${row.courseId}`} className="inline-flex items-center gap-1 text-small font-semibold text-fg-2 hover:text-fg">
@@ -44,7 +42,6 @@ export default async function NotePage({ params }: { params: Promise<{ courseId:
         {row.instructor && <p className="mt-1 text-small text-fg-2">with {row.instructor}</p>}
       </header>
 
-      {q && row.qualityScore !== null && row.qualityGrade && <QualityDetails quality={q} score={row.qualityScore} grade={row.qualityGrade} />}
 
       <Card variant="accent" padding="lg">
         <h2 className="text-h3">The class in brief</h2>

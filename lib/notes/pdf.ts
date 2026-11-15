@@ -23,7 +23,6 @@ const SUN = rgb(1, 0.722, 0);
 const INK = rgb(0.17, 0.15, 0.22);
 const MUTED = rgb(0.42, 0.4, 0.47);
 const CREAM = rgb(1, 0.965, 0.91);
-const LEAF = rgb(0.09, 0.7, 0.416);
 
 /** The built-in PDF fonts only know Western characters, so anything else is swapped for a close plain one. */
 function safe(s: string): string {
@@ -131,13 +130,6 @@ async function drawNote(doc: PDFDocument, n: PdfNote, font: PDFFont, bold: PDFFo
   w.text(n.notes.title, { size: 19, bold: true, color: OCEAN_DARK, lead: 24, maxW: W - 2 * M - 20 });
   const meta = [n.sessionTitle, niceDate(n.sessionDate), n.durationMin ? `${n.durationMin} min` : "", n.instructor ?? ""].filter(Boolean).join("   |   ");
   w.text(meta, { size: 9.5, color: MUTED, lead: 14 });
-  if (n.qualityScore !== null) {
-    const label = `Notes quality ${n.qualityScore}/100 - ${n.qualityGrade}`;
-    const lw = bold.widthOfTextAtSize(label, 8.5) + 14;
-    const by = w.y - 22;
-    w.page.drawRectangle({ x: M, y: by, width: lw, height: 16, color: (n.qualityScore ?? 0) >= 75 ? LEAF : SUN });
-    w.page.drawText(label, { x: M + 7, y: by + 4.5, size: 8.5, font: bold, color: rgb(1, 1, 1) });
-  }
   w.y -= 52;
 
   w.heading("The class in brief");

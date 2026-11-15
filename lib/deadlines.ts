@@ -51,8 +51,10 @@ export async function upcomingDeadlines(user: User): Promise<Deadline[]> {
     .from(schema.tasks)
     .leftJoin(schema.subjects, and(eq(schema.subjects.id, schema.tasks.subjectId), eq(schema.subjects.userId, user.id)))
     .where(and(eq(schema.tasks.userId, user.id), inArray(schema.tasks.status, ["NOT_STARTED", "IN_PROGRESS"]), gte(schema.tasks.deadline, today), lte(schema.tasks.deadline, addDaysISO(today, DEADLINE_DAYS))));
+  // Nexus assignments are also copied into Tasks by sync; list each piece of work once, the Nexus row winning
+  const fromNexus = new Set(out.map((d) => d.title.trim().toLowerCase()));
   for (const t of tasks) {
-    if (!t.deadline) continue;
+    if (!t.deadline || fromNexus.has(t.title.trim().toLowerCase())) continue;
     // a date-only deadline means the end of that day in India
     out.push({ id: `task:${t.id}`, title: t.title, course: t.subject ?? null, dueAt: new Date(`${t.deadline}T23:59:00+05:30`).toISOString(), late: false, source: "task", href: "/tasks" });
   }

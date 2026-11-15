@@ -58,7 +58,7 @@ export function ProfilePhoto({ slug, name, avatar }: { slug: string; name: strin
       <Avatar slug={slug} name={name} avatar={avatar} size={72} className="ring-4 ring-[#ffe14d]/70" />
       <div className="min-w-0 flex-1">
         <h2 className="text-h2">{name}&apos;s profile photo</h2>
-        <p className="mt-0.5 text-small text-fg-2">Shown on your dashboard and in Duo. Stored only on this computer.</p>
+        <p className="mt-0.5 text-small text-fg-2">Shown on your dashboard and in your account menu. Saved with your private StudyNest account; remove it any time.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => fileRef.current?.click()} loading={busy}>{!busy && <Camera size={14} aria-hidden />}Change photo</Button>
           {avatar && <Button size="sm" variant="ghost" onClick={() => save(null)} disabled={busy}><Trash2 size={14} aria-hidden />Use default</Button>}

@@ -44,11 +44,13 @@ export default async function HomePage() {
   // today's activities: the hours the student planned, plus any tasks they scheduled for today
   const todayPlan = week.days[0];
   const hoursToday = todayPlan.slots.filter((s) => s.mine);
+  // hours whose time has passed but were not ticked off stay listed (after the upcoming ones), so Home always
+  // agrees with the Plan page about what today holds
   const fromHours = hoursToday
-    .filter((s) => !s.mine!.done && !s.past)
-    .map((s) => ({ task: { id: `hour-${s.start}`, title: s.mine!.note || `${s.mine!.subject ?? "Study"} time`, scheduledStart: s.start, estimatedMinutes: 60, priority: s.mine!.source === "SUGGESTED" ? "Suggested" : "My plan", status: "NOT_STARTED", actualMinutes: null as number | null }, subjectName: s.mine!.subject, subjectColor: s.mine!.color }));
-  const fromTasks = accepted.filter((a) => a.task.status !== "COMPLETED").map((a) => ({ task: { id: a.task.id, title: a.task.title, scheduledStart: a.task.scheduledStart, estimatedMinutes: a.task.estimatedMinutes, priority: a.task.priority as string, status: a.task.status, actualMinutes: a.task.actualMinutes }, subjectName: a.subjectName, subjectColor: a.subjectColor }));
-  const pending = [...fromHours, ...fromTasks].sort((x, y) => (x.task.scheduledStart ?? "99").localeCompare(y.task.scheduledStart ?? "99"));
+    .filter((s) => !s.mine!.done)
+    .map((s) => ({ task: { id: `hour-${s.start}`, title: s.mine!.note || `${s.mine!.subject ?? "Study"} time`, scheduledStart: s.start, estimatedMinutes: 60, priority: s.past ? "Earlier today, not ticked off" : s.mine!.source === "SUGGESTED" ? "Suggested" : "My plan", status: "NOT_STARTED", actualMinutes: null as number | null, past: !!s.past }, subjectName: s.mine!.subject, subjectColor: s.mine!.color }));
+  const fromTasks = accepted.filter((a) => a.task.status !== "COMPLETED").map((a) => ({ task: { id: a.task.id, title: a.task.title, scheduledStart: a.task.scheduledStart, estimatedMinutes: a.task.estimatedMinutes, priority: a.task.priority as string, status: a.task.status, actualMinutes: a.task.actualMinutes, past: false }, subjectName: a.subjectName, subjectColor: a.subjectColor }));
+  const pending = [...fromHours, ...fromTasks].sort((x, y) => Number(x.task.past) - Number(y.task.past) || (x.task.scheduledStart ?? "99").localeCompare(y.task.scheduledStart ?? "99"));
   const doneHours = hoursToday.filter((s) => s.mine!.done).length;
   const doneTasks = accepted.filter((a) => a.task.status === "COMPLETED");
   const completedToday = doneHours + doneTasks.length;
@@ -57,7 +59,7 @@ export default async function HomePage() {
   const freeMinutes = todayPlan.slots.filter((s) => s.kind === "free" && !s.past && !s.mine).length * 60;
   const capacity = freeMinutes + plannedMinutes;
   const over = 0;
-  const next = pending[0]?.task;
+  const next = pending.find((p) => !p.task.past)?.task;
   const delta = dash.weekTotal - dash.lastWeekTotal;
   const hour = Number(nowHHMM().slice(0, 2)); // India time, wherever the server runs
 
@@ -143,7 +145,7 @@ export default async function HomePage() {
                           <span className="rounded-full bg-white/80 px-2.5 py-1 text-caption font-medium text-[#1a2230]">
                             {task.scheduledStart ? formatHHMMForDisplay(task.scheduledStart) : "Anytime"} · {formatMinutes(task.estimatedMinutes)}
                           </span>
-                          {i === 0 && <span className="rounded-full bg-[#1a2230] px-2.5 py-1 text-caption font-medium text-white">Up next</span>}
+                          {i === 0 && !task.past && <span className="rounded-full bg-[#1a2230] px-2.5 py-1 text-caption font-medium text-white">Up next</span>}
                         </span>
                         <span>
                           <span className="mb-2 flex items-center gap-1.5 text-caption font-medium text-[var(--tile-fg-2)]">

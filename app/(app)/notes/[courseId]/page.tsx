@@ -7,7 +7,6 @@ import { sessionsForCourse } from "@/lib/notes/access";
 import { pathId } from "@/lib/validate";
 import { STATUS_LABEL } from "@/lib/notes/types";
 import { Badge, Card, EmptyState, PageHeader, linkButtonClass } from "@/components/ui";
-import { QualityBadge } from "@/components/notes/Quality";
 import { NotesRefresher } from "@/components/notes/NotesRefresher";
 
 export const metadata: Metadata = { title: "Notes" };
@@ -63,7 +62,7 @@ export default async function CourseNotesPage({ params }: { params: Promise<{ co
                     </p>
                     <h2 className="text-h3 leading-snug">{isReady && s.title ? s.title : s.sessionTitle}</h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      {isReady ? <QualityBadge score={s.qualityScore} grade={s.qualityGrade} /> : <Badge tone={s.status === "FAILED" ? "danger" : "info"}>{STATUS_LABEL[s.status] ?? s.status}</Badge>}
+                      {!isReady && <Badge tone={s.status === "FAILED" ? "danger" : "info"}>{STATUS_LABEL[s.status] ?? s.status}</Badge>}
                     </div>
                   </div>
                   {isReady && <ChevronRight size={18} className="shrink-0 text-fg-3" aria-hidden />}
