@@ -37,12 +37,19 @@ async function main() {
   console.log(`sent ${sent} transcript(s)`);
 
   if (process.argv.includes("--write")) {
-    for (let round = 1; round <= 12; round++) {
+    let quiet = 0;
+    for (let round = 1; round <= 14 && quiet < 3; round++) {
       // the first round also looks for new recordings and the course resources; later rounds only write
-      const r = await fetch(`${BASE}/api/cron/notes${round === 1 ? "" : "?discover=0"}`, { headers });
-      const body = (await r.json().catch(() => ({}))) as { written?: { processed: number; results: Record<string, number> } };
-      console.log(`  round ${round}: ${r.status} ${JSON.stringify(body.written ?? body)}`);
-      if (!r.ok || !body.written?.processed) break;
+      try {
+        const r = await fetch(`${BASE}/api/cron/notes${round === 1 ? "" : "?discover=0"}`, { headers, signal: AbortSignal.timeout(330_000) });
+        const body = (await r.json().catch(() => ({}))) as { written?: { processed: number; results: Record<string, number> } };
+        console.log(`  round ${round}: ${r.status} ${JSON.stringify(body.written ?? body)}`);
+        quiet = body.written?.results?.READY ? 0 : quiet + 1;
+      } catch {
+        // the app keeps working after the connection gives up; wait and carry on
+        console.log(`  round ${round}: still working on the server`);
+        await new Promise((res) => setTimeout(res, 60_000));
+      }
     }
   }
 }
