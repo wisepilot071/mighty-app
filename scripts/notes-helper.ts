@@ -38,7 +38,8 @@ async function main() {
 
   if (process.argv.includes("--write")) {
     for (let round = 1; round <= 12; round++) {
-      const r = await fetch(`${BASE}/api/cron/notes?discover=0`, { headers });
+      // the first round also looks for new recordings and the course resources; later rounds only write
+      const r = await fetch(`${BASE}/api/cron/notes${round === 1 ? "" : "?discover=0"}`, { headers });
       const body = (await r.json().catch(() => ({}))) as { written?: { processed: number; results: Record<string, number> } };
       console.log(`  round ${round}: ${r.status} ${JSON.stringify(body.written ?? body)}`);
       if (!r.ok || !body.written?.processed) break;

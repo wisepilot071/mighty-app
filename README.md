@@ -77,7 +77,7 @@ How they are made:
 
 **Benchmark:** `scripts/notes-benchmark.ts` writes notes for a real recording and compares them with a hand-written reference (`benchmarks/gold/`, kept out of the repo). Results and what they showed are in `benchmarks/README.md`.
 
-Decks: Nexus gives only the deck's file name, not its contents, so decks are attached by hand: `npx tsx scripts/notes-deck.ts --course "Economics" --session "Session 1" "<deck.pdf>"`.
+Decks: Nexus gives only the deck's file name, not its contents, so decks are attached by hand. For the live app: `node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/notes-deck-push.ts --course "Economics" --session "Session 1" "<deck.pdf>"` (for a local database use `scripts/notes-deck.ts`).
 
 ## Not included yet
 
