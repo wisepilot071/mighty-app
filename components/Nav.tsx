@@ -59,7 +59,7 @@ function SideLink({ item, pathname, badge = 0 }: { item: Item; pathname: string;
       aria-current={active ? "page" : undefined}
       className={clsx(
         "group relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-small font-medium transition-colors duration-150",
-        active ? "book-texture-soft bg-[var(--rail-pill)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-white/5 hover:text-white"
+        item.href === "/notes" ? "magic-gold font-bold" : active ? "book-texture-soft bg-[var(--rail-pill)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-white/5 hover:text-white"
       )}
     >
       <span
@@ -144,6 +144,7 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
               <span className="relative">
                 <Menu size={20} className={moreActive ? "text-accent" : undefined} aria-hidden />
                 {pendingInvites > 0 && <span aria-hidden className="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-[#ffb800] ring-2 ring-[var(--rail)]" />}
+                <span aria-hidden className="animate-twinkle absolute -left-2 -top-1.5 text-[10px] text-[#ffd447] [text-shadow:0_0_6px_#ffb800]">✦</span>
               </span>
               More
             </button>
@@ -178,7 +179,7 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
                       aria-current={active ? "page" : undefined}
                       className={clsx(
                         "flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] px-3 text-body font-medium transition-colors",
-                        active ? "bg-sunken text-fg" : "text-fg-2 active:bg-sunken"
+                        href === "/notes" ? "magic-gold font-bold" : active ? "bg-sunken text-fg" : "text-fg-2 active:bg-sunken"
                       )}
                     >
                       <Icon size={18} className={active ? "text-accent" : "text-fg-3"} aria-hidden />

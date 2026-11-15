@@ -640,3 +640,50 @@ textarea {
 .ld-fill { animation: ld-fill 16s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
 @keyframes ld-shine { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 .ld-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent); animation: ld-shine 1.4s ease-in-out infinite; }
+
+/* ── Magic gold: the Notes tab and making a plan ─────────── */
+/* a golden pill with light sweeping across it, a soft glow and two twinkling sparkles */
+.magic-gold {
+  position: relative;
+  isolation: isolate;
+  color: #3b2a00 !important;
+  background: linear-gradient(110deg, #ffcf4d 0%, #ffe9a3 22%, #ffb800 45%, #ffe08a 68%, #f5a800 100%) !important;
+  background-size: 220% 100% !important;
+  box-shadow: 0 0 0 1px rgb(255 214 102 / 0.75), 0 4px 18px rgb(255 184 0 / 0.45);
+  animation: gold-sweep 3.2s linear infinite, gold-glow 2.6s ease-in-out infinite;
+}
+.magic-gold svg { color: #7a4f00 !important; }
+.magic-gold::before,
+.magic-gold::after {
+  content: "✦";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  color: #fff7d1;
+  text-shadow: 0 0 6px #ffd447, 0 0 12px #ffb800;
+  font-size: 11px;
+  line-height: 1;
+  animation: gold-twinkle 1.9s ease-in-out infinite;
+}
+.magic-gold::before { top: -5px; right: 10px; }
+.magic-gold::after { bottom: -4px; right: 34px; font-size: 8px; animation-delay: 0.9s; }
+@keyframes gold-sweep { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@keyframes gold-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(255 214 102 / 0.75), 0 4px 14px rgb(255 184 0 / 0.35); }
+  50% { box-shadow: 0 0 0 1px rgb(255 230 140 / 0.95), 0 4px 26px rgb(255 184 0 / 0.7); }
+}
+@keyframes gold-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.25) rotate(90deg); }
+}
+/* a suggested hour gets a thin golden edge that shimmers */
+.magic-gold-edge {
+  position: relative;
+  box-shadow: inset 3px 0 0 #ffb800;
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 214 102 / 0.18) 45%, transparent 70%);
+  background-size: 250% 100%;
+  animation: gold-sweep 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .magic-gold, .magic-gold-edge, .magic-gold::before, .magic-gold::after { animation: none !important; }
+}

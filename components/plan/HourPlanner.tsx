@@ -9,6 +9,7 @@ import type { DayPlan, HourSlot, WeekPlan } from "@/lib/hourplan";
 import { formatHHMMForDisplay } from "@/lib/time";
 import { Button, Card, PageHeader, SectionHeader, Segmented } from "../ui";
 import { Mascot } from "../dash/Mascot";
+import { celebrate } from "../dash/fx";
 import { useToast } from "../Toast";
 
 type Mode = "mine" | "suggested";
@@ -125,11 +126,19 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
 
       {/* the two ways to plan */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented<Mode> label="How to plan" value={mode} onChange={(m) => { setMode(m); setEditing(null); }} options={[{ value: "mine", label: "My own plan" }, { value: "suggested", label: "Suggested for me" }]} />
+        <Segmented<Mode> label="How to plan" value={mode} onChange={(m) => { setMode(m); setEditing(null); }} options={[{ value: "mine", label: "My own plan" }, { value: "suggested", label: "✨ Suggested for me" }]} />
         <span className="flex flex-wrap items-center gap-2">
           {mode === "suggested" && untaken > 0 && (
-            <Button size="sm" loading={busy === "all"} onClick={() => run("all", () => call("POST", { date }), "Added to your plan")}>
-              <Wand2 size={14} aria-hidden /> Use this whole suggestion
+            <Button
+              size="sm"
+              className="magic-gold font-bold"
+              loading={busy === "all"}
+              onClick={(e) => {
+                celebrate(e.currentTarget, { count: 40, emoji: ["✨", "⭐", "🌟", "💫"] });
+                void run("all", () => call("POST", { date }), "✨ Your plan is ready");
+              }}
+            >
+              <Wand2 size={14} aria-hidden /> Make my plan
             </Button>
           )}
           {mode === "mine" && day.plannedHours > 0 && (
@@ -213,7 +222,7 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
                       </button>
                     )
                   ) : s.suggestion ? (
-                    <div className="flex items-start gap-3">
+                    <div className={clsx("flex items-start gap-3", !mine && "magic-gold-edge -my-1 rounded-r-lg py-1 pl-3")}>
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-x-1.5 text-caption font-semibold text-fg-2"><Dot color={s.suggestion.color} /> {s.suggestion.subject} <span className="font-normal text-fg-3">· {s.suggestion.why}</span></p>
                         <p className="text-small">{s.suggestion.note}</p>
@@ -221,7 +230,7 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
                       {mine ? (
                         <span className="flex shrink-0 items-center gap-1 text-caption font-semibold text-leaf"><Check size={14} aria-hidden /> In your plan</span>
                       ) : (
-                        <Button size="sm" variant="secondary" loading={busy === s.start} onClick={() => run(s.start, () => call("POST", { date, start: s.start }))}>Add</Button>
+                        <Button size="sm" variant="secondary" loading={busy === s.start} onClick={(e) => { celebrate(e.currentTarget, { count: 14, emoji: ["✨", "⭐"] }); void run(s.start, () => call("POST", { date, start: s.start })); }}>Add</Button>
                       )}
                     </div>
                   ) : mine ? (
