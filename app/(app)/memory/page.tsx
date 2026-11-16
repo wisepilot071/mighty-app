@@ -89,7 +89,7 @@ export default async function MemoryPage() {
                     {dueCount > 0 && <span className="rounded-full bg-[#1a2230] px-2.5 py-0.5 text-caption font-medium text-white">{dueCount} due</span>}
                   </span>
                   <dl className="mt-5 grid grid-cols-4 gap-2 text-center">
-                    {[["done", progress.completed], ["strong", progress.strong], ["weak", progress.weak], ["new", progress.notStarted]].map(([l, v]) => (
+                    {[["done", progress.completed], ["strong", progress.strong], ["to revisit", progress.weak], ["new", progress.notStarted]].map(([l, v]) => (
                       <div key={l as string}><dd className="text-h1 tabular" style={{ fontFamily: "var(--font-display)" }}>{v}</dd><dt className="text-caption text-[var(--tile-fg-2)]">{l}</dt></div>
                     ))}
                   </dl>

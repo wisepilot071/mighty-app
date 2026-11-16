@@ -15,11 +15,11 @@ import type {
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON_BASE =
-  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,border-color,filter,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "btn-spring inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium disabled:pointer-events-none disabled:opacity-50";
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "book-texture bg-accent text-on-accent shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:-translate-y-px hover:brightness-110",
-  secondary: "border border-border-strong bg-surface text-fg hover:bg-sunken",
+  primary: "btn-shine book-texture bg-accent text-on-accent shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:brightness-110",
+  secondary: "border border-border-strong bg-surface text-fg hover:border-accent hover:text-accent",
   ghost: "text-fg-2 hover:bg-sunken hover:text-fg",
   danger: "border border-danger/30 text-danger hover:bg-danger/10",
 };
@@ -208,7 +208,7 @@ export function SectionHeader({ title, description, action }: { title: string; d
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-h3 text-fg">{title}</h2>
+        <h2 className="section-title text-h3 text-fg">{title}</h2>
         {description && <p className="mt-0.5 text-caption text-fg-3">{description}</p>}
       </div>
       {action && <div className="shrink-0 text-small">{action}</div>}

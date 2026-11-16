@@ -109,3 +109,27 @@ export async function readyNotesForCourse(user: User, courseId: string): Promise
 }
 
 export const myCourseIds = async (user: User) => (await myCourses(user)).map((c) => c.courseId);
+
+export interface RecentNote {
+  id: string;
+  courseId: string;
+  course: string;
+  color: string;
+  sessionTitle: string;
+  sessionDate: string | null;
+  title: string | null;
+}
+
+/** The newest ready notes across this student's own courses (Home and the top of Notes). */
+export async function recentNotes(user: User, limit = 4): Promise<RecentNote[]> {
+  const courses = await myCourses(user);
+  if (!courses.length) return [];
+  const byId = new Map(courses.map((c) => [c.courseId, c]));
+  const rows = await db
+    .select({ id: schema.classNotes.id, courseId: schema.classNotes.courseId, sessionTitle: schema.classNotes.sessionTitle, sessionDate: schema.classNotes.sessionDate, title: sql<string | null>`${schema.classNotes.notes}->>'title'` })
+    .from(schema.classNotes)
+    .where(and(inArray(schema.classNotes.courseId, [...byId.keys()]), eq(schema.classNotes.status, "READY")))
+    .orderBy(desc(schema.classNotes.sessionDate), desc(schema.classNotes.generatedAt))
+    .limit(limit);
+  return rows.map((r) => ({ ...r, course: byId.get(r.courseId)?.name ?? "", color: byId.get(r.courseId)?.color ?? "var(--accent)" }));
+}

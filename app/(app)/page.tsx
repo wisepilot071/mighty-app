@@ -9,6 +9,8 @@ import { buildWeek } from "@/lib/hourplan";
 import { homeNotices } from "@/lib/notices";
 import { Deadlines } from "@/components/dash/Deadlines";
 import { upcomingDeadlines } from "@/lib/deadlines";
+import { recentNotes } from "@/lib/notes/access";
+import { FreshNotes } from "@/components/notes/FreshNotes";
 import { NotificationBell } from "@/components/NotificationBell";
 import { todayISO, formatMinutes, formatHHMMForDisplay, nowHHMM } from "@/lib/time";
 import { Avatar } from "@/components/Avatar";
@@ -31,7 +33,7 @@ export default async function HomePage() {
   const user = await requireUser();
   const date = todayISO();
 
-  const [accepted, attention, week, revisionDue, dash, notices, deadlines] = await Promise.all([
+  const [accepted, attention, week, revisionDue, dash, notices, deadlines, fresh] = await Promise.all([
     getAcceptedTasksForDate(user.id, date),
     getAttention(user.id),
     buildWeek(user),
@@ -39,6 +41,7 @@ export default async function HomePage() {
     getDashboardData(user.id),
     homeNotices(user),
     upcomingDeadlines(user),
+    recentNotes(user, 4).catch(() => []),
   ]);
 
   // today's activities: the hours the student planned, plus any tasks they scheduled for today
@@ -104,16 +107,26 @@ export default async function HomePage() {
         <Mascot lines={lines} />
       </div>
 
+      {!user.recoveryHash && (
+        <Link href="/settings#recovery" className="lift-soft flex items-center gap-3 rounded-[var(--radius-tile)] border border-[color-mix(in_srgb,var(--sun)_55%,var(--border))] bg-sun-soft px-4 py-3 text-small font-semibold text-[#5a3d00]">
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun text-[#3b2a00]">🔑</span>
+          <span className="min-w-0 flex-1">Make your recovery code: if you ever forget your password, you won&apos;t need the Nexus token again.</span>
+          <ArrowUpRight size={16} aria-hidden className="shrink-0" />
+        </Link>
+      )}
+
       <div className="animate-tile" style={{ ["--d" as string]: "120ms" }}>
         <Deadlines items={deadlines} unread={notices.unread} />
       </div>
+
+      <FreshNotes notes={fresh} compact />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* ───────── left column ───────── */}
         <div className="min-w-0 space-y-8">
           {/* today's activities */}
           <section aria-labelledby="act-h">
-            <h2 id="act-h" className="mb-3 text-h1">
+            <h2 id="act-h" className="section-title mb-3 text-h1">
               Your activities today <span className="text-fg-3">({pending.length})</span>
             </h2>
             {pending.length === 0 ? (

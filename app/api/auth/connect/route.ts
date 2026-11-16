@@ -5,6 +5,7 @@ import { db, dbReady, schema } from "@/lib/db";
 import { clientIp, HttpError, open, rateLimit, readJson } from "@/lib/http";
 import { mesaCall, NexusAuthError, TOKEN_SHAPE, type MesaMe } from "@/lib/mesa";
 import { saveToken } from "@/lib/nexus-token";
+import { issueRecoveryCode } from "@/lib/recovery";
 import { hashPassword, normaliseId, passwordProblem } from "@/lib/password";
 
 /**
@@ -50,6 +51,8 @@ export const POST = open(async (req) => {
   // a new password signs out every other device: whoever set it is the one holding the token
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
   await saveToken(user.id, token);
+  // a backup code so a forgotten password never needs the token again
+  const recoveryCode = await issueRecoveryCode(user.id);
   await createSession(user.id);
-  return Response.json({ ok: true, next: user.onboardingComplete ? "/" : "/onboarding", name: user.name });
+  return Response.json({ ok: true, next: user.onboardingComplete ? "/" : "/onboarding", name: user.name, recoveryCode });
 });

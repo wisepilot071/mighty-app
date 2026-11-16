@@ -90,7 +90,7 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
           {strong.length === 0 ? <p className="mt-1.5 text-caption text-[var(--tile-fg-2)]">Rate topics 4 or 5 to see them here.</p> : <ul className="mt-2 space-y-1 text-small">{strong.map((t) => <li key={t.id} className="truncate">{t.name}</li>)}</ul>}
         </div>
         <div className="tile tile-pink p-5">
-          <p className="text-small font-semibold">Needs work ({weak.length})</p>
+          <p className="text-small font-semibold">Needs improvement ({weak.length})</p>
           {weak.length === 0 ? <p className="mt-1.5 text-caption text-[var(--tile-fg-2)]">Topics rated 1 or 2 show up here.</p> : <ul className="mt-2 space-y-1 text-small">{weak.map((t) => <li key={t.id} className="truncate">{t.name}</li>)}</ul>}
         </div>
       </div>

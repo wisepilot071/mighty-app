@@ -34,7 +34,7 @@ export function Deadlines({ items, unread }: { items: Deadline[]; unread: number
   return (
     <section aria-labelledby="dl-h">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="dl-h" className="flex items-center gap-2 text-h1">
+        <h2 id="dl-h" className="section-title flex items-center gap-2 text-h1">
           <CalendarClock size={20} aria-hidden /> Deadlines and exams
           {items.length > 0 && <span className="rounded-full bg-sunken px-2 py-0.5 text-caption font-bold text-fg-2">{items.length}</span>}
         </h2>

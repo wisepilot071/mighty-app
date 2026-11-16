@@ -32,6 +32,8 @@ export const users = pgTable(
     nexusEmail: text("nexus_email"),
     /** scrypt hash of the password the student chose, so they can come back without pasting their token again. */
     passwordHash: text("password_hash"),
+    /** scrypt hash of the one-time recovery code (shown once): lets a student reset a forgotten password without the Nexus token */
+    recoveryHash: text("recovery_hash"),
     program: text("program"),
     batch: text("batch"),
     currentTerm: text("current_term"),

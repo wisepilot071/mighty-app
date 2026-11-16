@@ -87,5 +87,8 @@ export const MIGRATIONS: string[][] = [
     "ALTER TABLE \"users\" ADD COLUMN \"calendar_feed_hash\" text;",
     "ALTER TABLE \"users\" ADD COLUMN \"calendar_feed_salt\" text;",
     "CREATE UNIQUE INDEX \"users_calendar_feed_idx\" ON \"users\" USING btree (\"calendar_feed_hash\");"
+  ],
+  [
+    "ALTER TABLE \"users\" ADD COLUMN \"recovery_hash\" text;"
   ]
 ];

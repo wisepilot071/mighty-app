@@ -55,11 +55,11 @@ export function PhoneCalendarCard() {
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
 
   return (
-    <Card padding="lg" id="phone-calendar">
+    <Card padding="lg" id="phone-calendar" className="scroll-mt-20 border-[color-mix(in_srgb,var(--accent)_25%,var(--border))]">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--tile-mint)] text-[var(--tile-fg)]"><Smartphone size={18} aria-hidden /></span>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent"><Smartphone size={18} aria-hidden /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-h3">Your schedule on your phone</h2>
+          <h2 className="section-title text-h3">Your schedule on your phone</h2>
           <p className="mt-0.5 text-small text-fg-2">
             Add your classes, planned study hours and Nexus deadlines to Google Calendar or your phone&apos;s calendar, with reminders. Optional, and only you get the link.
           </p>

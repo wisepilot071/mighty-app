@@ -202,7 +202,7 @@ export function scoreTask(task: CandidateTask, todayISODate: string): { score: n
   if (task.topicConfidence != null) {
     const bonus = (6 - task.topicConfidence) * 8;
     score += bonus;
-    if (task.topicConfidence <= 2) reasons.push(`you rated this ${task.topicConfidence}/5 (weak)`);
+    if (task.topicConfidence <= 2) reasons.push(`you rated this ${task.topicConfidence}/5, so a little more practice helps`);
   }
 
   if (task.isRevisionDue) {

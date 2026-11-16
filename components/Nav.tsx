@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { Brand } from "./Brand";
+import { TAB_RAIL, tabFor } from "@/lib/tabs";
 
 interface Item {
   href: string;
@@ -28,15 +29,16 @@ interface Item {
   icon: LucideIcon;
 }
 
+// what StudyNest is for comes first: class notes, the plan, growth, studying with friends
 const PRIMARY: Item[] = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/notes", label: "Notes", icon: NotebookText },
   { href: "/plan", label: "Plan", icon: ListChecks },
   { href: "/insights", label: "Growth", icon: TrendingUp },
-  { href: "/subjects", label: "Subjects", icon: BookOpen },
-  { href: "/notes", label: "Notes", icon: NotebookText },
-  { href: "/memory", label: "Memory", icon: Brain },
   { href: "/together", label: "Study together", icon: Users },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/subjects", label: "Subjects", icon: BookOpen },
+  { href: "/memory", label: "Memory", icon: Brain },
 ];
 const MANAGE: Item[] = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -45,8 +47,9 @@ const MANAGE: Item[] = [
 ];
 
 // Four everyday destinations live in the bottom bar; everything else sits one tap away in "More".
-const MOBILE_TABS = PRIMARY.filter((i) => ["/", "/plan", "/insights", "/memory"].includes(i.href));
-const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/subjects", "/notes", "/together"].includes(i.href)), ...MANAGE];
+const MOBILE_TABS = PRIMARY.filter((i) => ["/", "/notes", "/plan", "/together"].includes(i.href)).map((i) => (i.href === "/together" ? { ...i, label: "Friends" } : i));
+const MOBILE_MORE: Item[] = [...PRIMARY.filter((i) => ["/insights", "/notifications", "/subjects", "/memory"].includes(i.href)), ...MANAGE];
+const tone = (href: string) => TAB_RAIL[tabFor(href)];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -57,16 +60,22 @@ function SideLink({ item, pathname, badge = 0 }: { item: Item; pathname: string;
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      style={{ ["--tab" as string]: tone(item.href) }}
       className={clsx(
-        "group relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-small font-medium transition-colors duration-150",
-        item.href === "/notes" ? "magic-gold font-bold" : active ? "book-texture-soft bg-[var(--rail-pill)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-white/5 hover:text-white"
+        "group relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-small font-medium transition-all duration-200 hover:translate-x-0.5",
+        item.href === "/notes" ? "magic-gold font-bold" : active ? "book-texture-soft bg-[color-mix(in_srgb,var(--tab)_20%,transparent)] text-[var(--rail-fg-active)]" : "text-[var(--rail-fg)] hover:bg-[color-mix(in_srgb,var(--tab)_10%,transparent)] hover:text-white"
       )}
     >
       <span
         aria-hidden
-        className={clsx("absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-accent transition-all duration-300", active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0")}
+        className={clsx("absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[var(--tab)] transition-all duration-300", active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0")}
       />
-      <Icon size={18} className={clsx("transition-transform duration-200 group-hover:scale-110", active ? "text-accent" : "")} aria-hidden />
+      <span
+        aria-hidden
+        className={clsx("flex size-7 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6", item.href === "/notes" ? "" : active ? "bg-[var(--tab)] text-[var(--rail)]" : "bg-[color-mix(in_srgb,var(--tab)_16%,transparent)] text-[var(--tab)]")}
+      >
+        <Icon size={16} />
+      </span>
       {item.label}
       {badge > 0 && <span className="ml-auto rounded-full bg-[#ffb800] px-2 py-0.5 text-caption font-extrabold text-[#3b2a00]" aria-label={`${badge} waiting`}>{badge}</span>}
     </Link>
@@ -120,12 +129,13 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
+                  style={{ ["--tab" as string]: tone(href) }}
                   className={clsx(
                     "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-[22px] text-caption font-medium transition-all duration-300",
-                    active ? "bg-[var(--rail-pill)] text-white" : "text-[var(--rail-fg)] active:scale-95"
+                    active ? "bg-[color-mix(in_srgb,var(--tab)_22%,transparent)] text-white" : "text-[var(--rail-fg)] active:scale-95"
                   )}
                 >
-                  <Icon size={20} strokeWidth={active ? 2.2 : 1.7} className={clsx("transition-transform duration-300", active && "-translate-y-px scale-110 text-accent")} aria-hidden />
+                  <Icon size={20} strokeWidth={active ? 2.2 : 1.7} className={clsx("transition-transform duration-300", active ? "-translate-y-px scale-110 text-[var(--tab)]" : href === "/notes" ? "text-[var(--tab)]" : "")} aria-hidden />
                   {label}
                 </Link>
               </li>
@@ -182,7 +192,9 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
                         href === "/notes" ? "magic-gold font-bold" : active ? "bg-sunken text-fg" : "text-fg-2 active:bg-sunken"
                       )}
                     >
-                      <Icon size={18} className={active ? "text-accent" : "text-fg-3"} aria-hidden />
+                      <span aria-hidden className="flex size-8 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${tone(href)} 22%, transparent)`, color: "var(--fg)" }}>
+                        <Icon size={16} className={active ? "text-fg" : "text-fg-2"} />
+                      </span>
                       {label}
                       {href === "/together" && pendingInvites > 0 && <span className="ml-auto rounded-full bg-sun px-2 py-0.5 text-caption font-extrabold text-[#3b2a00]">{pendingInvites}</span>}
                     </Link>

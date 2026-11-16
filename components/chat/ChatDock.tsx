@@ -20,7 +20,7 @@ interface Msg {
 
 const SUGGESTIONS = [
   "What should I do right now?",
-  "What am I behind on?",
+  "Where can I improve?",
   "What's due soon?",
   "Which mentor should I talk to?",
   "Plan my free time this week",

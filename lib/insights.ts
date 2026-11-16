@@ -228,9 +228,32 @@ export function buildPracticePlan(gaps: DayGap[], lacking: Lacking[]): PracticeS
   return plan;
 }
 
+/** What is going well this term: strong attendance and good marks, so students see their strengths first. */
+export interface Strength {
+  area: string;
+  reason: string;
+}
+export function findStrengths(snap: Awaited<ReturnType<typeof getSnapshot>>): Strength[] {
+  if (!snap) return [];
+  const current = new Set(snap.courses.filter((c) => !snap.currentTerm || c.term === snap.currentTerm).map((c) => cleanCourseTitle(c.title)));
+  const thisTerm = (course: string | null) => !snap.currentTerm || (!!course && current.has(cleanCourseTitle(course)));
+  const out = new Map<string, string[]>();
+  const add = (area: string, why: string) => out.set(area, [...(out.get(area) ?? []), why]);
+  for (const g of snap.grades) {
+    if (!thisTerm(g.course) || !g.maxMarks) continue;
+    const pct = (g.marks / g.maxMarks) * 100;
+    if (pct >= 75) add(cleanCourseTitle(g.course), `${g.assignment}: ${pct.toFixed(0)}%`);
+  }
+  for (const a of snap.attendance) {
+    if (!thisTerm(a.course) || (snap.currentTerm && a.term && a.term !== snap.currentTerm) || a.total < 2) continue;
+    if (a.percentage >= 90) add(cleanCourseTitle(a.course), `Attendance ${Math.round(a.percentage)}%`);
+  }
+  return [...out.entries()].map(([area, why]) => ({ area, reason: why.join(" · ") })).slice(0, 8);
+}
+
 export async function buildInsights(userId: string) {
   const [gaps, lacking, snap] = await Promise.all([weekGaps(userId), findLacking(userId), getSnapshot(userId)]);
   const [mentors] = await Promise.all([suggestMentors(userId, lacking)]);
   const practice = buildPracticePlan(gaps, lacking);
-  return { gaps, lacking, mentors, practice, syncedAt: snap?.syncedAt ?? null };
+  return { gaps, lacking, mentors, practice, strengths: findStrengths(snap), syncedAt: snap?.syncedAt ?? null };
 }

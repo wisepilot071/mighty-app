@@ -13,6 +13,7 @@ import { PresenceBeat } from "@/components/together/PresenceBeat";
 import { AutoSync } from "@/components/AutoSync";
 import { NotificationBell } from "@/components/NotificationBell";
 import { homeNotices } from "@/lib/notices";
+import { TabStage } from "@/components/TabStage";
 
 /** Time of day in India (IST), which picks the library scene palette. */
 function daypart(): "dawn" | "day" | "dusk" | "night" {
@@ -48,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} compact />
         </span>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-14 md:pt-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-14 md:pt-10"><TabStage>{children}</TabStage></main>
       <ChatDock key={user.id} slug={user.slug} name={user.name} avatar={user.avatar} />
     </div>
   );

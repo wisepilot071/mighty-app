@@ -2,27 +2,29 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ExternalLink, RefreshCw, TrendingUp } from "lucide-react";
+import { CalendarPlus, ExternalLink, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
 import clsx from "clsx";
 import { Button, EmptyState, PageHeader, SectionHeader, tileTone } from "./ui";
 import { useToast } from "./Toast";
 import { Mascot } from "./dash/Mascot";
 import { celebrate } from "./dash/fx";
 import { formatDateTimeShort, formatHHMMForDisplay, formatMinutes, formatRelativeDate, toMinutes } from "@/lib/time";
-import type { DayGap, Lacking, PracticeSlot, MentorSuggestion } from "@/lib/insights";
+import type { DayGap, Lacking, PracticeSlot, MentorSuggestion, Strength } from "@/lib/insights";
 
 interface Props {
   gaps: DayGap[];
   lacking: Lacking[];
   practice: PracticeSlot[];
   mentors: { people: MentorSuggestion[]; events: { title: string; postedAt: string }[] };
+  strengths: Strength[];
   syncedAt: string | null;
 }
 
 const SEVERITY = {
-  critical: { tile: "tile-pink", label: "Critical", dot: "bg-[#e5484d]" },
-  high: { tile: "tile-yellow", label: "Needs work", dot: "bg-[#f5a524]" },
-  medium: { tile: "tile-mint", label: "Keep an eye on", dot: "bg-[#12a594]" },
+  // kind words on purpose: these are areas to improve, never a verdict on the student
+  critical: { tile: "tile-pink", label: "Needs improvement soon", dot: "bg-[#e5484d]" },
+  high: { tile: "tile-yellow", label: "Needs improvement", dot: "bg-[#f5a524]" },
+  medium: { tile: "tile-mint", label: "Room to grow", dot: "bg-[#12a594]" },
 } as const;
 
 const DAY_START = 9 * 60;
@@ -39,7 +41,7 @@ function DayTrack({ day }: { day: DayGap }) {
   );
 }
 
-export function InsightsClient({ gaps, lacking, practice, mentors, syncedAt }: Props) {
+export function InsightsClient({ gaps, lacking, practice, mentors, strengths, syncedAt }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [, startTransition] = useTransition();
@@ -72,7 +74,8 @@ export function InsightsClient({ gaps, lacking, practice, mentors, syncedAt }: P
   const totalFree = gaps.reduce((s, d) => s + d.freeMinutes, 0);
 
   const lines = [
-    top ? `Biggest opportunity: ${top.area}. ${top.reason}.` : "No red flags. Time to stretch for extra credit!",
+    strengths.length ? `You're doing well in ${strengths[0].area}. Keep that rhythm going!` : "Every subject can grow with a few steady hours.",
+    top ? `Most room to grow: ${top.area}. A little time here goes a long way.` : "Everything looks healthy. Time to stretch for extra credit!",
     `You have ${formatMinutes(totalFree)} free this week. I found ${practice.length} spots for practice.`,
     "Practice beats re-reading. I picked exercises, not chapters.",
   ];
@@ -92,10 +95,25 @@ export function InsightsClient({ gaps, lacking, practice, mentors, syncedAt }: P
       />
       <Mascot lines={lines} />
 
+      {strengths.length > 0 && (
+        <section>
+          <SectionHeader title="Going well" description="Your strengths this term, from your marks and attendance." />
+          <ul className="flex flex-wrap gap-2">
+            {strengths.map((s) => (
+              <li key={s.area} className="lift-soft flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--success)_30%,var(--border))] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] py-1.5 pl-2 pr-3.5">
+                <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-[var(--success)] text-white"><Sparkles size={13} /></span>
+                <span className="text-small font-semibold">{s.area}</span>
+                <span className="text-caption text-fg-3">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
-        <SectionHeader title="Focus first" description="Where your marks, attendance and deadlines say to spend effort." />
+        <SectionHeader title="Where you can improve" description="Small, steady steps here lift your marks the most. Based on your marks, attendance and deadlines." />
         {lacking.length === 0 ? (
-          <EmptyState icon={TrendingUp} title="Nothing flagged" description={syncedAt ? "Marks, attendance and deadlines all look healthy." : "Sync with Mesa to see where to focus."} action={!syncedAt ? <Button onClick={() => run("sync")} loading={busy === "sync"}>Sync Mesa</Button> : undefined} />
+          <EmptyState icon={TrendingUp} title="All looking healthy" description={syncedAt ? "Marks, attendance and deadlines all look good." : "Sync with Mesa to see where you can grow."} action={!syncedAt ? <Button onClick={() => run("sync")} loading={busy === "sync"}>Sync Mesa</Button> : undefined} />
         ) : (
           <>
             <ul className="grid gap-4 md:grid-cols-2">
@@ -133,7 +151,7 @@ export function InsightsClient({ gaps, lacking, practice, mentors, syncedAt }: P
           action={practice.length > 0 && <Button size="sm" onClick={(e) => run("apply", e.currentTarget)} loading={busy === "apply"}>{busy !== "apply" && <CalendarPlus size={14} aria-hidden />}Add to my plan</Button>}
         />
         {practice.length === 0 ? (
-          <EmptyState icon={CalendarPlus} title="No practice to suggest yet" description="Sync with Mesa so suggestions match your real weak spots." />
+          <EmptyState icon={CalendarPlus} title="No practice to suggest yet" description="Sync with Mesa so suggestions match the areas you can improve." />
         ) : (
           <div className="space-y-6">
             {[...byDay.entries()].map(([date, slots]) => (
@@ -175,7 +193,7 @@ export function InsightsClient({ gaps, lacking, practice, mentors, syncedAt }: P
       </section>
 
       <section>
-        <SectionHeader title="Who to approach" description="Nexus doesn't share live mentor availability, so these are the instructors for your weakest courses." />
+        <SectionHeader title="Who to approach" description="Nexus doesn't share live mentor availability, so these are the instructors for the subjects with the most room to grow." />
         {mentors.people.length === 0 ? (
           <p className="text-small text-fg-3">Nothing to suggest yet.</p>
         ) : (

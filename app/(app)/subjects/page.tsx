@@ -17,7 +17,7 @@ export default async function SubjectsPage() {
   const weak = withProgress.reduce((n, w) => n + w.progress.weak, 0);
 
   const lines = [
-    weak > 0 ? `${weak} weak topic${weak === 1 ? "" : "s"} need love. Tap a subject to rate them.` : "Rate a topic after you study it. That's how I time your reviews.",
+    weak > 0 ? `${weak} topic${weak === 1 ? "" : "s"} could use a little more practice. Tap a subject to see them.` : "Rate a topic after you study it. That's how I time your reviews.",
     empty > 0 ? `${empty} subject${empty === 1 ? " is" : "s are"} still empty. Add your syllabus to unlock progress.` : "Every subject has topics. Nice and organised!",
     "Tip: the plan gets smarter the more topics you rate.",
   ];
@@ -37,7 +37,7 @@ export default async function SubjectsPage() {
               {(subject.priority === "P0" || subject.priority === "P1") && (
                 <span className="mt-3 inline-flex items-center rounded-full bg-black/10 px-2.5 py-0.5 text-caption font-medium">{subject.priority === "P0" ? "Focus subject" : "Extra work"}</span>
               )}
-              <span className="mt-3 flex items-center gap-1.5 text-caption text-[var(--tile-fg-2)]"><BookOpenCheck size={13} aria-hidden />{progress.total === 0 ? "no topics yet" : `${progress.completed}/${progress.total} topics`}{progress.weak > 0 && ` · ${progress.weak} weak`}</span>
+              <span className="mt-3 flex items-center gap-1.5 text-caption text-[var(--tile-fg-2)]"><BookOpenCheck size={13} aria-hidden />{progress.total === 0 ? "no topics yet" : `${progress.completed}/${progress.total} topics`}{progress.weak > 0 && ` · ${progress.weak} to revisit`}</span>
               <span className="mt-0.5 block text-h1 leading-tight">{progress.total === 0 ? "Add your syllabus" : `${progress.progressPct}% done`}</span>
               <span className="mt-3 block h-2 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-valuenow={progress.progressPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${subject.name} progress`}>
                 <span className="block h-full rounded-full bg-[#1a2230] transition-[width] duration-1000" style={{ width: `${Math.max(3, progress.progressPct)}%` }} />

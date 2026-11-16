@@ -12,6 +12,7 @@ import { PrioritiesCard, type PrioritySubject } from "./settings/PrioritiesCard"
 import { ConnectionCard, type ConnectionInfo } from "./settings/ConnectionCard";
 import { VisibilityCard } from "./settings/VisibilityCard";
 import { PhoneCalendarCard } from "./settings/PhoneCalendarCard";
+import { RecoveryCard } from "./settings/RecoveryCard";
 import { toMinutes } from "@/lib/time";
 import type { ProtectedBreak } from "@/lib/types";
 
@@ -26,7 +27,7 @@ interface UserSettings {
   weeklyTargetMinutes: number;
 }
 
-export function SettingsClient({ initial, profile, subjects, connection, showInDirectory }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null }; subjects: PrioritySubject[]; connection: ConnectionInfo; showInDirectory: boolean }) {
+export function SettingsClient({ initial, profile, subjects, connection, showInDirectory, hasRecoveryCode }: { initial: UserSettings; profile: { slug: string; name: string; avatar: string | null }; subjects: PrioritySubject[]; connection: ConnectionInfo; showInDirectory: boolean; hasRecoveryCode: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const uid = useId();
@@ -84,6 +85,8 @@ export function SettingsClient({ initial, profile, subjects, connection, showInD
       <VisibilityCard initial={showInDirectory} />
 
       <PhoneCalendarCard />
+
+      <RecoveryCard hasCode={hasRecoveryCode} />
 
       <ConnectionCard info={connection} />
 

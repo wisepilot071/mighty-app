@@ -7,10 +7,11 @@ import { BookOpen, Check, Clock, Coffee, PenLine, Pencil, Plus, Smartphone, Spar
 import clsx from "clsx";
 import type { DayPlan, HourSlot, WeekPlan } from "@/lib/hourplan";
 import { formatHHMMForDisplay, toMinutes } from "@/lib/time";
-import { Button, Card, PageHeader, SectionHeader } from "../ui";
+import { Button, Card, PageHeader, SectionHeader, linkButtonClass } from "../ui";
 import { Mascot } from "../dash/Mascot";
 import { celebrate } from "../dash/fx";
 import { useToast } from "../Toast";
+import { PhoneCalendarCard } from "../settings/PhoneCalendarCard";
 
 type Mode = "mine" | "suggested";
 
@@ -212,7 +213,7 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
         title="Plan"
         emoji="🗓️"
         description="Your hours, one by one. Write your own plan or take the suggestion, then see the week ahead."
-        actions={<Link href="/settings#phone-calendar" className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-small font-semibold text-fg shadow-1 ring-1 ring-border hover:bg-sunken"><Smartphone size={15} aria-hidden /> Put it on my phone</Link>}
+        actions={<a href="#phone-calendar" className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-small font-semibold text-fg shadow-1 ring-1 ring-border hover:bg-sunken"><Smartphone size={15} aria-hidden /> Put it on my phone</a>}
       />
       <Mascot lines={lines} />
 
@@ -418,30 +419,44 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
         </Card>
       </section>
 
-      <section aria-labelledby="friends-h">
-        <SectionHeader
-          title={`Your friends on StudyNest${friends.length ? ` (${friends.length})` : ""}`}
-          action={<Link href="/together" className="text-small font-semibold text-accent hover:underline">{friends.length ? "Study together" : "Find friends"}</Link>}
-        />
+      {/* study with friends: wears the Study together colour */}
+      <section aria-labelledby="friends-h" data-tab="together" className="rounded-[var(--radius-tile)] border border-[color-mix(in_srgb,var(--accent)_22%,var(--border))] bg-[color-mix(in_srgb,var(--accent-soft)_60%,var(--surface))] p-4 md:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent"><Users size={18} aria-hidden /></span>
+            <div>
+              <h2 id="friends-h" className="section-title text-h3">Study with friends{friends.length ? ` (${friends.length})` : ""}</h2>
+              <p className="text-caption text-fg-2">Pick an hour above, then start a shared focus timer with a friend.</p>
+            </div>
+          </div>
+          <Link href="/together" className={linkButtonClass("primary", "sm")}>
+            <Users size={14} aria-hidden /> {friends.length ? "Study together now" : "Find friends"}
+          </Link>
+        </div>
         {friends.length === 0 ? (
-          <Card variant="flat" padding="sm" className="flex items-center gap-3 !rounded-[var(--radius-tile)] text-small text-fg-2">
+          <p className="flex items-center gap-2 text-small text-fg-2">
             <UserPlus size={16} className="shrink-0 text-accent" aria-hidden />
-            No friends added yet. Find classmates by name in Study together and invite them.
-          </Card>
+            No friends added yet. Find classmates by name and invite them.
+          </p>
         ) : (
-          <Card padding="sm" className="!rounded-[var(--radius-tile)]">
+          <>
             <ul className="flex flex-wrap gap-2">
               {friends.map((name, i) => (
-                <li key={`${name}-${i}`} className="flex items-center gap-2 rounded-full bg-sunken py-1 pl-1 pr-3 text-small font-medium">
-                  <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-caption font-bold text-accent">{name.charAt(0)}</span>
+                <li key={`${name}-${i}`} className="lift-soft flex items-center gap-2 rounded-full bg-surface py-1 pl-1 pr-3 text-small font-medium shadow-1">
+                  <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent text-caption font-bold text-on-accent">{name.charAt(0)}</span>
                   {name}
                 </li>
               ))}
             </ul>
             <p className="mt-3 flex items-center gap-1.5 text-caption text-fg-3"><Users size={13} aria-hidden /> Only names are shown. Your plan and free hours stay private.</p>
-          </Card>
+          </>
         )}
       </section>
+
+      {/* calendar: one tap to put the plan on the phone, in the Calendar colour */}
+      <div data-tab="calendar">
+        <PhoneCalendarCard />
+      </div>
 
       {dueSoon.length > 0 && (
         <section aria-labelledby="due-h">
