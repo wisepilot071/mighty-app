@@ -100,11 +100,20 @@ export async function listenToVideo(videoUrlOrId: string, opts: { budgetMs?: num
     if (err) return { ok: false, reason: /private|unavailable|not found|permission|INVALID_ARGUMENT|400/i.test(err.error) ? "live" : "error", message: err.error };
     return { ok: false, reason: "no-captions", message: "The recording has no speech that could be read yet." };
   }
+  // one stubborn 15-minute piece (a break, a noisy stretch) must not hold back the notes for the whole class:
+  // a long class may skip one unreadable piece, and the notes are written from the rest
+  const allowedGaps = last >= 3 ? 1 : 0;
+  let gaps = 0;
   for (let i = 0; i < last; i++) {
     const p = pieces[i];
     if (p !== "EMPTY" && "error" in p) {
       const again = await listenPiece(videoId, i);
-      if (again !== "EMPTY" && "error" in again) return { ok: false, reason: again.quota ? "blocked" : "error", message: `Minute ${i * PIECE_MIN} could not be read: ${again.error}` };
+      if (again !== "EMPTY" && "error" in again) {
+        if (again.quota || gaps >= allowedGaps) return { ok: false, reason: again.quota ? "blocked" : "error", message: `Minute ${i * PIECE_MIN} could not be read: ${again.error}` };
+        gaps++;
+        pieces[i] = "EMPTY";
+        continue;
+      }
       pieces[i] = again;
     }
   }
