@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
-import { authed } from "@/lib/http";
+import { authed, HttpError } from "@/lib/http";
+import { toMinutes } from "@/lib/time";
 import { hhmm, parseBody, text } from "@/lib/validate";
 
 const Patch = z
@@ -43,6 +44,10 @@ export const GET = authed(async (_req, user) => Response.json({ user: publicUser
 
 export const PATCH = authed(async (req, user) => {
   const patch = await parseBody(req, Patch);
+  const start = patch.earliestStudyStart ?? user.earliestStudyStart;
+  const end = patch.dailyEndTime ?? user.dailyEndTime;
+  if ((patch.earliestStudyStart || patch.dailyEndTime) && toMinutes(end) - toMinutes(start) < 60)
+    throw new HttpError(400, "Your study hours need to end at least an hour after they start.");
   const [updated] = await db.update(schema.users).set({ ...patch, updatedAt: new Date().toISOString() }).where(eq(schema.users.id, user.id)).returning();
   return Response.json({ user: publicUser(updated) });
 });

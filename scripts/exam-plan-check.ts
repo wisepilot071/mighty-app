@@ -14,7 +14,10 @@ async function main() {
   const fx = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   const a = fx.a;
   const today = todayISO();
-  await db.update(schema.users).set({ earliestStudyStart: "09:00", dailyEndTime: "22:00", currentTerm: null }).where(eq(schema.users.id, a.id));
+  await db.update(schema.users).set({ earliestStudyStart: "17:00", dailyEndTime: "22:00", currentTerm: null }).where(eq(schema.users.id, a.id));
+  // two classes tomorrow, inside the grid, so planning over a class can be tried
+  for (const [start, end, title] of [["10:00", "11:30", `${a.subjectName} with Prof`], ["17:00", "19:00", "ILS Building Time"]])
+    await db.insert(schema.calendarEvents).values({ userId: a.id, date: addDaysISO(today, 1), title, startTime: start, endTime: end, eventType: "CLASS", source: "MESA", confirmed: true });
   await db.insert(schema.calendarEvents).values({ userId: a.id, date: addDaysISO(today, 6), title: "Mid Term Exam", startTime: "09:30", endTime: "20:00", eventType: "OTHER", source: "MESA", confirmed: true });
   await setSnapshot(a.id, {
     syncedAt: new Date().toISOString(),

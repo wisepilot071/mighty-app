@@ -25,6 +25,6 @@ export default async function PlanPage() {
     friendsOnApp(user),
   ]);
   const dueSoon = due.map((t) => ({ id: t.id, title: t.title, subject: t.subject, due: formatRelativeDate(t.deadline!, today) }));
-  // the key resets the open editor and picked day whenever the saved plan changes
-  return <HourPlanner key={week.totalPlanned} week={week} dueSoon={dueSoon} friends={friends} />;
+  // no key: after a save the page refreshes in place, so the picked day and open view stay where the student left them
+  return <HourPlanner week={week} dueSoon={dueSoon} friends={friends} />;
 }

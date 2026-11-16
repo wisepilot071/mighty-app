@@ -73,6 +73,8 @@ export interface WeekPlan {
   targetHours: number;
   /** the start of the student's own study window (Settings), HH:MM */
   studyStart: string;
+  /** the end of the student's own study window, HH:MM */
+  studyEnd: string;
   pickable: { id: string; name: string; color: string }[];
 }
 
@@ -334,6 +336,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
     totalFree: days.reduce((n, d) => n + d.freeHours, 0),
     targetHours,
     studyStart: user.earliestStudyStart,
+    studyEnd: user.dailyEndTime,
     pickable: current.map((s) => ({ id: s.id, name: s.name, color: s.color })).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
