@@ -14,6 +14,7 @@ import { AutoSync } from "@/components/AutoSync";
 import { NotificationBell } from "@/components/NotificationBell";
 import { homeNotices } from "@/lib/notices";
 import { TabStage } from "@/components/TabStage";
+import { isOwner } from "@/lib/owner";
 
 /** Time of day in India (IST), which picks the library scene palette. */
 function daypart(): "dawn" | "day" | "dusk" | "night" {
@@ -41,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Ambience daypart={part} rain={urgent > 0} />
       <PresenceBeat />
       <AutoSync lastSyncAt={user.lastSyncAt} />
-      <Nav pendingInvites={waiting.length} unreadNotices={notices.unread} account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
+      <Nav owner={isOwner(user)} pendingInvites={waiting.length} unreadNotices={notices.unread} account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur md:hidden">
         <Brand size={28} />
         <span className="flex items-center gap-2">

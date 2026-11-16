@@ -15,6 +15,7 @@ import {
   ClipboardList,
   Settings,
   Bell,
+  BarChart3,
   Menu,
   X,
   type LucideIcon,
@@ -82,7 +83,7 @@ function SideLink({ item, pathname, badge = 0 }: { item: Item; pathname: string;
   );
 }
 
-export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { account: React.ReactNode; pendingInvites?: number; unreadNotices?: number }) {
+export function Nav({ account, pendingInvites = 0, unreadNotices = 0, owner = false }: { account: React.ReactNode; pendingInvites?: number; unreadNotices?: number; owner?: boolean }) {
   const pathname = usePathname();
   // The sheet belongs to the page it was opened on, so navigating closes it without an effect.
   const [moreFor, setMoreFor] = useState<string | null>(null);
@@ -112,6 +113,7 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
         <p className="mb-1.5 mt-7 px-3 text-caption font-medium text-white/40">Manage</p>
         <div className="flex flex-col gap-0.5">
           {MANAGE.map((i) => <SideLink key={i.href} item={i} pathname={pathname} />)}
+          {owner && <SideLink item={{ href: "/admin", label: "Sign-ups", icon: BarChart3 }} pathname={pathname} />}
         </div>
         <div className="mt-auto border-t border-white/10 pt-4">{account}</div>
       </nav>
@@ -180,7 +182,7 @@ export function Nav({ account, pendingInvites = 0, unreadNotices = 0 }: { accoun
               </button>
             </div>
             <ul className="grid grid-cols-1 gap-1">
-              {MOBILE_MORE.map(({ href, label, icon: Icon }) => {
+              {[...MOBILE_MORE, ...(owner ? [{ href: "/admin", label: "Sign-ups", icon: BarChart3 }] : [])].map(({ href, label, icon: Icon }) => {
                 const active = isActive(pathname, href);
                 return (
                   <li key={href}>
