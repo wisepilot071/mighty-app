@@ -358,3 +358,20 @@ export function validSlot(user: User, start: string): boolean {
   const { startHour, endHour } = gridHours(user);
   return m % 60 === 0 && m / 60 >= startHour && m / 60 < endHour;
 }
+
+/**
+ * Did the student do what they planned? Counts the planned hours whose time has already gone by, today and over the
+ * last seven days, against the ones they ticked off. Hours still ahead are not held against anyone.
+ */
+export async function followThrough(userId: string): Promise<{ todayDone: number; todayDue: number; weekDone: number; weekDue: number }> {
+  const today = todayISO();
+  const nowHM = istNow().slice(11, 16);
+  const rows = await db.select().from(schema.planHours).where(and(eq(schema.planHours.userId, userId), gte(schema.planHours.date, addDaysISO(today, -6)), lte(schema.planHours.date, today)));
+  const due = rows.filter((r) => r.date < today || r.end <= nowHM);
+  return {
+    todayDone: due.filter((r) => r.date === today && r.done).length,
+    todayDue: due.filter((r) => r.date === today).length,
+    weekDone: due.filter((r) => r.done).length,
+    weekDue: due.length,
+  };
+}

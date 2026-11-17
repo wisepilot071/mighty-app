@@ -5,7 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { getAcceptedTasksForDate, getRevisionDueCount } from "@/lib/data";
 import { getAttention } from "@/lib/attention";
 import { getDashboardData } from "@/lib/dashboard";
-import { buildWeek } from "@/lib/hourplan";
+import { buildWeek, followThrough } from "@/lib/hourplan";
+import { HourCheckIn } from "@/components/dash/HourCheckIn";
 import { homeNotices } from "@/lib/notices";
 import { Deadlines } from "@/components/dash/Deadlines";
 import { upcomingDeadlines } from "@/lib/deadlines";
@@ -33,7 +34,7 @@ export default async function HomePage() {
   const user = await requireUser();
   const date = todayISO();
 
-  const [accepted, attention, week, revisionDue, dash, notices, deadlines, fresh] = await Promise.all([
+  const [accepted, attention, week, revisionDue, dash, notices, deadlines, fresh, follow] = await Promise.all([
     getAcceptedTasksForDate(user.id, date),
     getAttention(user.id),
     buildWeek(user),
@@ -42,6 +43,7 @@ export default async function HomePage() {
     homeNotices(user),
     upcomingDeadlines(user),
     recentNotes(user, 4).catch(() => []),
+    followThrough(user.id).catch(() => ({ todayDone: 0, todayDue: 0, weekDone: 0, weekDue: 0 })),
   ]);
 
   // today's activities: the hours the student planned, plus any tasks they scheduled for today
@@ -129,6 +131,12 @@ export default async function HomePage() {
             <h2 id="act-h" className="section-title mb-3 text-h1">
               Your activities today <span className="text-fg-3">({pending.length})</span>
             </h2>
+            {follow.weekDue > 0 && (
+              <p className="-mt-1 mb-3 text-small text-fg-2">
+                {follow.todayDue > 0 ? `Today: ${follow.todayDone} of ${follow.todayDue} planned hour${follow.todayDue === 1 ? "" : "s"} done. ` : ""}
+                This week you did <strong className="font-semibold text-fg">{follow.weekDone} of {follow.weekDue}</strong> planned hours ({Math.round((follow.weekDone / follow.weekDue) * 100)}%).
+              </p>
+            )}
             {pending.length === 0 ? (
               <div className="tile tile-mint animate-tile flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -152,8 +160,8 @@ export default async function HomePage() {
               <>
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {pending.slice(0, 4).map(({ task, subjectName, subjectColor }, i) => (
-                    <li key={task.id} className={clsx("animate-tile", i === Math.min(pending.length, 4) - 1 && Math.min(pending.length, 4) % 2 === 1 && "sm:col-span-2")} style={{ ["--d" as string]: `${120 + i * 90}ms` }}>
-                      <Link href="/plan" className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", TILES[i % TILES.length])}>
+                    <li key={task.id} className={clsx("animate-tile relative", i === Math.min(pending.length, 4) - 1 && Math.min(pending.length, 4) % 2 === 1 && "sm:col-span-2")} style={{ ["--d" as string]: `${120 + i * 90}ms` }}>
+                      <Link href="/plan" className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", task.id.startsWith("hour-") && "pb-16", TILES[i % TILES.length])}>
                         <span className="flex items-start justify-between gap-2">
                           <span className="rounded-full bg-white/80 px-2.5 py-1 text-caption font-medium text-[#1a2230]">
                             {task.scheduledStart ? formatHHMMForDisplay(task.scheduledStart) : "Anytime"} · {formatMinutes(task.estimatedMinutes)}
@@ -171,6 +179,7 @@ export default async function HomePage() {
                           <ArrowUpRight size={18} />
                         </span>
                       </Link>
+                      {task.id.startsWith("hour-") && <HourCheckIn date={date} start={task.scheduledStart!} past={task.past} />}
                     </li>
                   ))}
                 </ul>
