@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getCandidateTasksForDate, getEventsForDate } from "@/lib/data";
 import { authed, HttpError } from "@/lib/http";
 import { computeCapacity, pickNow } from "@/lib/scheduler";
-import { nowHHMM, todayISO } from "@/lib/time";
+import { nowHHMM, todayISO, withLunch } from "@/lib/time";
 
 export const GET = authed(async (req, user) => {
   const date = todayISO();
@@ -15,7 +15,7 @@ export const GET = authed(async (req, user) => {
   const capacity = computeCapacity({
     earliestStudyStart: user.earliestStudyStart,
     dailyEndTime: user.dailyEndTime,
-    protectedBreaks: user.protectedBreaks,
+    protectedBreaks: withLunch(user.protectedBreaks),
     events: events.map((e) => ({ title: e.title, startTime: e.startTime, endTime: e.endTime })),
     bufferPercent: user.bufferPercent,
     now,

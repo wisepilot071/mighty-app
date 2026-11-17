@@ -14,7 +14,7 @@ import { cleanCourseTitle } from "./nexus-sync";
 import { findLacking, practiceFor } from "./insights";
 import { upcomingExams, type Exam } from "./key-dates";
 import { getSnapshot } from "./snapshot";
-import { addDaysISO, istNow, toHHMM, toMinutes, todayISO, weekdayLabel } from "./time";
+import { addDaysISO, istNow, toHHMM, toMinutes, todayISO, weekdayLabel, withLunch } from "./time";
 
 const DAY_START_HOUR = 7;
 export const PLAN_DAYS = 7;
@@ -164,7 +164,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       const b = a + 60;
       const overlap = (s: string, e: string) => Math.max(0, Math.min(b, toMinutes(e)) - Math.max(a, toMinutes(s)));
       const inClass = dayEvents.filter((e) => overlap(e.startTime, e.endTime) >= 30);
-      const onBreak = user.protectedBreaks.filter((br) => overlap(br.start, br.end) >= 30);
+      const onBreak = withLunch(user.protectedBreaks).filter((br) => overlap(br.start, br.end) >= 30);
       const row = mineRows.find((r) => r.date === date && r.start === toHHMM(a));
       const subj = row?.subjectId ? byId.get(row.subjectId) : null;
       slots.push({

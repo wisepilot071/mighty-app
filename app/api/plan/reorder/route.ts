@@ -4,7 +4,7 @@ import { db, schema } from "@/lib/db";
 import { getEventsForDate } from "@/lib/data";
 import { authed } from "@/lib/http";
 import { computeCapacity, layoutInFixedOrder } from "@/lib/scheduler";
-import { todayISO } from "@/lib/time";
+import { todayISO, withLunch } from "@/lib/time";
 import { isoDate, parseBody } from "@/lib/validate";
 
 const Body = z.object({ date: isoDate.optional(), orderedTaskIds: z.array(z.string().max(64)).max(100) });
@@ -22,7 +22,7 @@ export const POST = authed(async (req, user) => {
   const capacity = computeCapacity({
     earliestStudyStart: user.earliestStudyStart,
     dailyEndTime: user.dailyEndTime,
-    protectedBreaks: user.protectedBreaks,
+    protectedBreaks: withLunch(user.protectedBreaks),
     events: events.map((e) => ({ title: e.title, startTime: e.startTime, endTime: e.endTime })),
     bufferPercent: user.bufferPercent,
   });

@@ -163,3 +163,9 @@ export function formatISTShort(value: string | Date): string {
   const h = d.getUTCHours();
   return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}, ${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
+
+/** Lunch at Mesa is 1-2 PM every day: nothing is ever planned or suggested then, whatever a student's own breaks say. */
+export const LUNCH_BREAK = { label: "Lunch", start: "13:00", end: "14:00" } as const;
+export function withLunch<T extends { label: string; start: string; end: string }>(breaks: T[]): (T | typeof LUNCH_BREAK)[] {
+  return [...breaks.filter((b) => !(b.start >= "13:00" && b.end <= "14:00")), LUNCH_BREAK];
+}

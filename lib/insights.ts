@@ -2,7 +2,7 @@ import { and, eq, gte, lte } from "drizzle-orm";
 import { db, schema } from "./db";
 import { getSnapshot } from "./snapshot";
 import { cleanCourseTitle } from "./nexus-sync";
-import { subtractIntervals, toMinutes, toHHMM, addDaysISO, weekdayLabel, istDate, istNow } from "./time";
+import { subtractIntervals, toMinutes, toHHMM, addDaysISO, weekdayLabel, istDate, istNow, withLunch } from "./time";
 
 export interface DayGap {
   date: string;
@@ -109,7 +109,7 @@ export async function weekGaps(userId: string, days = 7, dayStart = "09:00", day
     const start = i === 0 ? Math.max(toMinutes(dayStart), Math.ceil(nowMin / 15) * 15) : toMinutes(dayStart);
     const busy = [
       ...dayEvents.map((e) => ({ start: toMinutes(e.startTime), end: toMinutes(e.endTime) })),
-      ...user.protectedBreaks.map((b) => ({ start: toMinutes(b.start), end: toMinutes(b.end) })),
+      ...withLunch(user.protectedBreaks).map((b) => ({ start: toMinutes(b.start), end: toMinutes(b.end) })),
     ];
     const free = start < toMinutes(dayEnd) ? subtractIntervals({ start, end: toMinutes(dayEnd) }, busy).filter((f) => f.end - f.start >= 30) : [];
     out.push({
