@@ -4,7 +4,7 @@ import { db, schema } from "@/lib/db";
 import { authed, HttpError } from "@/lib/http";
 import { findOwnedSubject } from "@/lib/access";
 import { buildWeek, PLAN_DAYS, validSlot } from "@/lib/hourplan";
-import { addDaysISO, toHHMM, toMinutes, todayISO } from "@/lib/time";
+import { addDaysISO, nowHHMM, toHHMM, toMinutes, todayISO } from "@/lib/time";
 import { hhmm, isoDate, parseBody } from "@/lib/validate";
 
 function checkDate(date: string) {
@@ -28,10 +28,15 @@ export const PUT = authed(async (req, user) => {
   const where = and(eq(schema.planHours.userId, user.id), eq(schema.planHours.date, body.date), eq(schema.planHours.start, body.start));
   const [existing] = await db.select().from(schema.planHours).where(where).limit(1);
 
+  // an hour can only be ticked off once it is over
+  if (body.done === true && !(body.date < todayISO() || (body.date === todayISO() && toHHMM(Math.min(toMinutes(body.start) + 60, 1439)) <= nowHHMM()))) {
+    throw new HttpError(400, "You can tick this off once the hour is over.");
+  }
+
   // only a tick or untick
   if (body.done !== undefined && body.note === undefined && body.subjectId === undefined) {
     if (!existing) throw new HttpError(404, "Not found");
-    await db.update(schema.planHours).set({ done: body.done, updatedAt: new Date().toISOString() }).where(where);
+    await db.update(schema.planHours).set({ done: body.done, outcome: body.done ? "DONE" : null, updatedAt: new Date().toISOString() }).where(where);
     return Response.json({ ok: true });
   }
 
@@ -42,7 +47,7 @@ export const PUT = authed(async (req, user) => {
     await db.delete(schema.planHours).where(where);
     return Response.json({ ok: true, cleared: true });
   }
-  const values = { subjectId, note, source: "MINE", done: body.done ?? existing?.done ?? false, updatedAt: new Date().toISOString() };
+  const values = { subjectId, note, source: "MINE", done: body.done ?? existing?.done ?? false, outcome: (body.done ?? existing?.done) ? "DONE" : null, updatedAt: new Date().toISOString() };
   if (existing) await db.update(schema.planHours).set(values).where(where);
   else await db.insert(schema.planHours).values({ userId: user.id, date: body.date, start: body.start, end: toHHMM(Math.min(toMinutes(body.start) + 60, 1439)), ...values }).onConflictDoNothing();
   return Response.json({ ok: true });

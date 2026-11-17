@@ -50,6 +50,13 @@
       "when": 1794805453335,
       "tag": "0006_recovery_code",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794895848722,
+      "tag": "0007_hour_outcome",
+      "breakpoints": true
     }
   ]
 }

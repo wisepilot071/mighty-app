@@ -90,5 +90,8 @@ export const MIGRATIONS: string[][] = [
   ],
   [
     "ALTER TABLE \"users\" ADD COLUMN \"recovery_hash\" text;"
+  ],
+  [
+    "ALTER TABLE \"plan_hours\" ADD COLUMN \"outcome\" text;"
   ]
 ];

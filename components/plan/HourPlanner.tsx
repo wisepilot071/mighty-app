@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BookOpen, Check, Clock, Coffee, PenLine, Pencil, Plus, Smartphone, Sparkles, Trash2, UserPlus, Users, Wand2, X } from "lucide-react";
 import clsx from "clsx";
 import type { DayPlan, HourSlot, WeekPlan } from "@/lib/hourplan";
-import { formatHHMMForDisplay, toMinutes } from "@/lib/time";
+import { formatHHMMForDisplay, toMinutes, todayISO } from "@/lib/time";
 import { Button, Card, PageHeader, SectionHeader, linkButtonClass } from "../ui";
 import { Mascot } from "../dash/Mascot";
 import { celebrate } from "../dash/fx";
@@ -184,9 +184,11 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
           type="button"
           role="checkbox"
           aria-checked={mine.done}
-          aria-label={mine.done ? "Mark as not done" : "Mark as done"}
+          aria-label={mine.done ? "Mark as not done" : s.ended || date < todayISO() ? "Mark as done" : "You can tick this once the hour is over"}
+          title={!mine.done && !(s.ended || date < todayISO()) ? "You can tick this once the hour is over" : undefined}
+          disabled={!mine.done && !(s.ended || date < todayISO())}
           onClick={() => run(s.start, () => call("PUT", { date, start: s.start, done: !mine.done }))}
-          className={clsx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors", mine.done ? "border-leaf bg-leaf text-white" : "border-border-strong hover:border-leaf")}
+          className={clsx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40", mine.done ? "border-leaf bg-leaf text-white" : "border-border-strong hover:border-leaf")}
         >
           {mine.done && <Check size={14} strokeWidth={3} aria-hidden />}
         </button>

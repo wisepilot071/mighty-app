@@ -415,6 +415,8 @@ export const planHours = pgTable(
     /** MINE = written by the student, SUGGESTED = taken from the suggestion */
     source: text("source").notNull().default("MINE"),
     done: boolean("done").notNull().default(false),
+    /** null = not asked yet, DONE = the student said they did it, MISSED = they said they did not. Asked only after the hour has ended. */
+    outcome: text("outcome"),
     ...timestamps,
   },
   (t) => [uniqueIndex("plan_hours_slot_idx").on(t.userId, t.date, t.start), index("plan_hours_user_date_idx").on(t.userId, t.date)]

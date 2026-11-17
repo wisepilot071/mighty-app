@@ -44,6 +44,8 @@ export interface HourSlot {
   classes?: { title: string; start: string; end: string }[];
   /** already over (today only) */
   past: boolean;
+  /** the hour is completely over, so it can be ticked off */
+  ended: boolean;
   mine: HourEntry | null;
   suggestion: Suggestion | null;
 }
@@ -177,6 +179,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
         kind: inClass.length ? "class" : onBreak.length ? "break" : (a + 30 <= windowStart || b - 30 >= windowEnd) && !row ? "off" : "free",
         label: inClass.length ? [...new Set(inClass.map((e) => cleanCourseTitle(e.title)))].join(" / ") : onBreak.length ? onBreak.map((x) => x.label).join(" / ") : null,
         classes: inClass.length ? inClass.map((e) => ({ title: cleanCourseTitle(e.title), start: e.startTime, end: e.endTime })) : undefined,
+        ended: d === 0 && Math.min(b, 1439) <= nowMin,
         past: d === 0 && b - nowMin < 30, // less than half the hour is left
         mine: row ? { subjectId: row.subjectId, subject: subj?.name ?? null, color: subj?.color ?? null, note: row.note, source: row.source === "SUGGESTED" ? "SUGGESTED" : "MINE", done: row.done } : null,
         suggestion: null,

@@ -53,8 +53,8 @@ export default async function HomePage() {
   // agrees with the Plan page about what today holds
   const fromHours = hoursToday
     .filter((s) => !s.mine!.done)
-    .map((s) => ({ task: { id: `hour-${s.start}`, title: s.mine!.note || `${s.mine!.subject ?? "Study"} time`, scheduledStart: s.start, estimatedMinutes: 60, priority: s.past ? "Earlier today, not ticked off" : s.mine!.source === "SUGGESTED" ? "Suggested" : "My plan", status: "NOT_STARTED", actualMinutes: null as number | null, past: !!s.past }, subjectName: s.mine!.subject, subjectColor: s.mine!.color }));
-  const fromTasks = accepted.filter((a) => a.task.status !== "COMPLETED").map((a) => ({ task: { id: a.task.id, title: a.task.title, scheduledStart: a.task.scheduledStart, estimatedMinutes: a.task.estimatedMinutes, priority: a.task.priority as string, status: a.task.status, actualMinutes: a.task.actualMinutes, past: false }, subjectName: a.subjectName, subjectColor: a.subjectColor }));
+    .map((s) => ({ task: { id: `hour-${s.start}`, title: s.mine!.note || `${s.mine!.subject ?? "Study"} time`, scheduledStart: s.start, estimatedMinutes: 60, priority: s.past ? "Earlier today, not ticked off" : s.mine!.source === "SUGGESTED" ? "Suggested" : "My plan", status: "NOT_STARTED", actualMinutes: null as number | null, past: !!s.past, ended: s.ended }, subjectName: s.mine!.subject, subjectColor: s.mine!.color }));
+  const fromTasks = accepted.filter((a) => a.task.status !== "COMPLETED").map((a) => ({ task: { id: a.task.id, title: a.task.title, scheduledStart: a.task.scheduledStart, estimatedMinutes: a.task.estimatedMinutes, priority: a.task.priority as string, status: a.task.status, actualMinutes: a.task.actualMinutes, past: false, ended: false }, subjectName: a.subjectName, subjectColor: a.subjectColor }));
   const pending = [...fromHours, ...fromTasks].sort((x, y) => Number(x.task.past) - Number(y.task.past) || (x.task.scheduledStart ?? "99").localeCompare(y.task.scheduledStart ?? "99"));
   const doneHours = hoursToday.filter((s) => s.mine!.done).length;
   const doneTasks = accepted.filter((a) => a.task.status === "COMPLETED");
@@ -161,7 +161,7 @@ export default async function HomePage() {
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {pending.slice(0, 4).map(({ task, subjectName, subjectColor }, i) => (
                     <li key={task.id} className={clsx("animate-tile relative", i === Math.min(pending.length, 4) - 1 && Math.min(pending.length, 4) % 2 === 1 && "sm:col-span-2")} style={{ ["--d" as string]: `${120 + i * 90}ms` }}>
-                      <Link href="/plan" className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", task.id.startsWith("hour-") && "pb-16", TILES[i % TILES.length])}>
+                      <Link href="/plan" className={clsx("tile tile-lift group relative flex min-h-44 flex-col justify-between p-5", task.id.startsWith("hour-") && task.ended && "pb-16", TILES[i % TILES.length])}>
                         <span className="flex items-start justify-between gap-2">
                           <span className="rounded-full bg-white/80 px-2.5 py-1 text-caption font-medium text-[#1a2230]">
                             {task.scheduledStart ? formatHHMMForDisplay(task.scheduledStart) : "Anytime"} · {formatMinutes(task.estimatedMinutes)}
@@ -179,7 +179,7 @@ export default async function HomePage() {
                           <ArrowUpRight size={18} />
                         </span>
                       </Link>
-                      {task.id.startsWith("hour-") && <HourCheckIn date={date} start={task.scheduledStart!} past={task.past} />}
+                      {task.id.startsWith("hour-") && <HourCheckIn date={date} start={task.scheduledStart!} ended={task.ended} />}
                     </li>
                   ))}
                 </ul>

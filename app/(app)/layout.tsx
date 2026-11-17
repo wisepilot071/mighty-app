@@ -11,6 +11,7 @@ import { Ambience } from "@/components/scene/Ambience";
 import { ChatDock } from "@/components/chat/ChatDock";
 import { PresenceBeat } from "@/components/together/PresenceBeat";
 import { AutoSync } from "@/components/AutoSync";
+import { CheckInPrompt } from "@/components/dash/CheckInPrompt";
 import { NotificationBell } from "@/components/NotificationBell";
 import { homeNotices } from "@/lib/notices";
 import { TabStage } from "@/components/TabStage";
@@ -42,6 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Ambience daypart={part} rain={urgent > 0} />
       <PresenceBeat />
       <AutoSync lastSyncAt={user.lastSyncAt} />
+      <CheckInPrompt />
       <Nav owner={isOwner(user)} pendingInvites={waiting.length} unreadNotices={notices.unread} account={<AccountMenu name={user.name} slug={user.slug} avatar={user.avatar} placement="up" dark />} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur md:hidden">
         <Brand size={28} />
