@@ -40,6 +40,8 @@ export interface HourSlot {
   /** "off" = before the student's own study hours (they chose them in onboarding / Settings) */
   kind: "free" | "class" | "break" | "off";
   label: string | null;
+  /** the classes in this hour with their exact times, so a class can be shown as one block */
+  classes?: { title: string; start: string; end: string }[];
   /** already over (today only) */
   past: boolean;
   mine: HourEntry | null;
@@ -165,7 +167,8 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       const overlap = (s: string, e: string) => Math.max(0, Math.min(b, toMinutes(e)) - Math.max(a, toMinutes(s)));
       const inClass = dayEvents.filter((e) => overlap(e.startTime, e.endTime) >= 30);
       const onBreak = withLunch(user.protectedBreaks).filter((br) => overlap(br.start, br.end) >= 30);
-      const row = mineRows.find((r) => r.date === date && r.start === toHHMM(a));
+      // a suggestion saved earlier is dropped from lunch; the student's own writing stays
+      const row = mineRows.find((r) => r.date === date && r.start === toHHMM(a) && !(r.source === "SUGGESTED" && a >= 13 * 60 && b <= 14 * 60));
       const subj = row?.subjectId ? byId.get(row.subjectId) : null;
       slots.push({
         start: toHHMM(a),
@@ -173,6 +176,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
         // hours before the student's own study window are never planned for them (unless they planned it themselves)
         kind: inClass.length ? "class" : onBreak.length ? "break" : (a + 30 <= windowStart || b - 30 >= windowEnd) && !row ? "off" : "free",
         label: inClass.length ? [...new Set(inClass.map((e) => cleanCourseTitle(e.title)))].join(" / ") : onBreak.length ? onBreak.map((x) => x.label).join(" / ") : null,
+        classes: inClass.length ? inClass.map((e) => ({ title: cleanCourseTitle(e.title), start: e.startTime, end: e.endTime })) : undefined,
         past: d === 0 && b - nowMin < 30, // less than half the hour is left
         mine: row ? { subjectId: row.subjectId, subject: subj?.name ?? null, color: subj?.color ?? null, note: row.note, source: row.source === "SUGGESTED" ? "SUGGESTED" : "MINE", done: row.done } : null,
         suggestion: null,

@@ -307,10 +307,11 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
           {gone > 0 && (
             <li className="bg-sunken/50 px-4 py-2 text-caption text-fg-3">Earlier hours today have passed.</li>
           )}
-          {day.slots.filter((s) => (s.kind !== "off" || showOutside) && !(s.past && !s.mine && (s.kind === "free" || s.kind === "off"))).map((s) => {
+          {mergeClassHours(day.slots.filter((s) => (s.kind !== "off" || showOutside) && !(s.past && !s.mine && (s.kind === "free" || s.kind === "off")))).map((blk) => {
+            const s = blk.first;
             const time = (
-              <span className="w-[4.75rem] shrink-0 pt-0.5 text-caption font-semibold tabular-nums text-fg-2">
-                {formatHHMMForDisplay(s.start)}
+              <span className="w-[6.25rem] shrink-0 pt-0.5 text-caption font-semibold tabular-nums text-fg-2">
+                {rangeLabel(s.start, blk.end)}
               </span>
             );
             // a class or a break is the student's own time too, so it can be planned over
@@ -331,9 +332,12 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex min-w-0 items-center gap-2 text-small text-fg-2">
                           <Icon size={14} className="shrink-0" aria-hidden />
-                          <span className="truncate">{s.label}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate">{s.label}</span>
+                            {blk.detail && <span className="block truncate text-caption text-fg-3">{blk.detail}</span>}
+                          </span>
                         </span>
-                        {!s.past && (
+                        {!s.past && s.label !== "Lunch" && (
                           <button type="button" onClick={() => writeOwn(s)} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold text-fg-3 hover:bg-surface hover:text-accent">
                             <Pencil size={12} aria-hidden /> Use this hour
                           </button>
@@ -476,4 +480,44 @@ export function HourPlanner({ week, dueSoon, friends = [] }: { week: WeekPlan; d
       )}
     </div>
   );
+}
+
+/** "6-7 PM", "9-11 AM", "11 AM-1 PM", "11-11:59 PM": the hour range a row covers */
+function rangeLabel(start: string, end: string): string {
+  const part = (hhmm: string) => {
+    let [h, m] = hhmm.split(":").map(Number);
+    if (h >= 24) { h = 23; m = 59; }
+    return { h12: h % 12 === 0 ? 12 : h % 12, mm: m ? `:${String(m).padStart(2, "0")}` : "", pm: h >= 12 };
+  };
+  const a = part(start);
+  const b = part(end);
+  return a.pm === b.pm ? `${a.h12}${a.mm}-${b.h12}${b.mm} ${b.pm ? "PM" : "AM"}` : `${a.h12}${a.mm} ${a.pm ? "PM" : "AM"}-${b.h12}${b.mm} ${b.pm ? "PM" : "AM"}`;
+}
+
+/**
+ * A class is one row, not one row per hour: back-to-back class hours with the same name merge, and the break after
+ * a class (under 30 minutes of the next hour) is part of the block. Hours the student has written on stay separate.
+ */
+function mergeClassHours(slots: HourSlot[]): { first: HourSlot; end: string; detail: string | null }[] {
+  const out: { first: HourSlot; end: string; detail: string | null }[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i];
+    let end = s.end;
+    let last = s;
+    if (s.kind === "class" && !s.mine) {
+      while (i + 1 < slots.length && slots[i + 1].kind === "class" && !slots[i + 1].mine && slots[i + 1].label === s.label && slots[i + 1].start === last.end) {
+        last = slots[++i];
+        end = last.end;
+      }
+    }
+    let detail: string | null = null;
+    if (s.kind === "class" && s.classes?.length) {
+      const all = [s, last].flatMap((x) => x.classes ?? []);
+      const first = all.reduce((a, c) => (c.start < a.start ? c : a));
+      const latest = all.reduce((a, c) => (c.end > a.end ? c : a));
+      detail = `${formatHHMMForDisplay(first.start)} to ${formatHHMMForDisplay(latest.end)}${latest.end < end ? " + break" : ""}`;
+    }
+    out.push({ first: s, end, detail });
+  }
+  return out;
 }
