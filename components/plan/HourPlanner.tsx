@@ -60,7 +60,7 @@ function Editor({ slot, pickable, onSave, onCancel, busy }: { slot: HourSlot; pi
 }
 
 /** Hour choices for the study window (on the hour, like the plan grid). */
-const HOUR_OPTIONS = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, "0")}:00`); // 5 AM to 11 PM
+const HOUR_OPTIONS = [...Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, "0")}:00`), "23:59"]; // 5 AM to 11:59 PM
 
 /** The student's study window, always visible on Plan and changed in place. */
 function StudyHours({ start, end }: { start: string; end: string }) {

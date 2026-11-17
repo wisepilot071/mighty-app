@@ -172,7 +172,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
       const subj = row?.subjectId ? byId.get(row.subjectId) : null;
       slots.push({
         start: toHHMM(a),
-        end: toHHMM(b),
+        end: toHHMM(Math.min(b, 1439)), // the last hour of the day runs 11:00-11:59 PM
         // hours before the student's own study window are never planned for them (unless they planned it themselves)
         kind: inClass.length ? "class" : onBreak.length ? "break" : (a + 30 <= windowStart || b - 30 >= windowEnd) && !row ? "off" : "free",
         label: inClass.length ? [...new Set(inClass.map((e) => cleanCourseTitle(e.title)))].join(" / ") : onBreak.length ? onBreak.map((x) => x.label).join(" / ") : null,
@@ -348,7 +348,7 @@ export async function buildWeek(user: User): Promise<WeekPlan> {
 /** The clock hours shown on a day: from 7 am (or earlier, for an early starter) to the end of the student's day. */
 function gridHours(user: User): { startHour: number; endHour: number } {
   const startHour = Math.min(DAY_START_HOUR, Math.floor(toMinutes(user.earliestStudyStart) / 60));
-  const endHour = Math.min(23, Math.max(startHour + 1, Math.ceil(toMinutes(user.dailyEndTime) / 60)));
+  const endHour = Math.min(24, Math.max(startHour + 1, Math.ceil(toMinutes(user.dailyEndTime) / 60)));
   return { startHour, endHour };
 }
 

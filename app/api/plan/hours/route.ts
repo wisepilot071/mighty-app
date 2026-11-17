@@ -44,7 +44,7 @@ export const PUT = authed(async (req, user) => {
   }
   const values = { subjectId, note, source: "MINE", done: body.done ?? existing?.done ?? false, updatedAt: new Date().toISOString() };
   if (existing) await db.update(schema.planHours).set(values).where(where);
-  else await db.insert(schema.planHours).values({ userId: user.id, date: body.date, start: body.start, end: toHHMM(toMinutes(body.start) + 60), ...values }).onConflictDoNothing();
+  else await db.insert(schema.planHours).values({ userId: user.id, date: body.date, start: body.start, end: toHHMM(Math.min(toMinutes(body.start) + 60, 1439)), ...values }).onConflictDoNothing();
   return Response.json({ ok: true });
 });
 
