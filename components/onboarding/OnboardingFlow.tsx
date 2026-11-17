@@ -304,7 +304,7 @@ export function OnboardingFlow({ name }: { name: string }) {
                   </label>
                   <label className="block">
                     <span className="flex items-baseline justify-between text-small font-bold text-ink"><span>🌙 Day ends</span><span className="text-meta font-extrabold text-ocean-ink">{formatHHMMForDisplay(toHHMM(end))}</span></span>
-                    <input type="range" className="day-range" style={{ ["--thumb" as string]: "#e5455f" }} min={DAY_MIN + 60} max={DAY_MAX - 15} step={15} value={end} onChange={(e) => setEnd(snap(Number(e.target.value)))} aria-label="Day ends" />
+                    <input type="range" className="day-range" style={{ ["--thumb" as string]: "#e5455f" }} min={DAY_MIN + 60} max={DAY_MAX} step={15} value={end} onChange={(e) => setEnd(Math.min(snap(Number(e.target.value)), 1439))} aria-label="Day ends" />
                   </label>
                 </div>
                 <p className="text-center text-small font-semibold text-ink-2">
