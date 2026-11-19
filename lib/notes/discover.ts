@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { getUserToken, markTokenResult } from "../nexus-token";
 import { mesaCall, NexusAuthError, type MesaCourses } from "../mesa";
@@ -53,6 +53,12 @@ export async function discoverForUser(userId: string, skipCourses: Set<string> =
           for (const item of topic.items ?? []) {
             if (item.type !== "recording" || item.kind !== "youtube" || !item.link || !parseVideoId(item.link)) continue;
             recordings++;
+            // a class first written from in-class notes (no recording yet) takes over the recording when it appears,
+            // so the same session never gets two notes
+            await db
+              .update(schema.classNotes)
+              .set({ recordingId: item.id, youtubeUrl: item.link })
+              .where(and(eq(schema.classNotes.courseId, s.courseId!), eq(schema.classNotes.sessionTitle, item.title), like(schema.classNotes.recordingId, "notes:%")));
             const res = await db
               .insert(schema.classNotes)
               .values({ recordingId: item.id, courseId: s.courseId!, courseTitle: course.title, term: course.term, instructor: course.instructor, sessionTitle: item.title, sessionDate: item.date, youtubeUrl: item.link })

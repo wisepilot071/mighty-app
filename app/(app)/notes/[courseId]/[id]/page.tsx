@@ -117,10 +117,16 @@ export default async function NotePage({ params }: { params: Promise<{ courseId:
       <PdfCard id={row.id} title={n.title} />
 
       <p className="pb-4 text-center text-caption text-fg-3">
-        Written from the class recording.{" "}
-        <a href={row.youtubeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
-          Watch it on YouTube <ExternalLink size={12} aria-hidden />
-        </a>
+        {row.youtubeUrl ? (
+          <>
+            Written from the class recording.{" "}
+            <a href={row.youtubeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
+              Watch it on YouTube <ExternalLink size={12} aria-hidden />
+            </a>
+          </>
+        ) : (
+          "Written from notes taken in class. The recording isn't on Nexus yet."
+        )}
       </p>
     </div>
   );

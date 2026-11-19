@@ -170,9 +170,14 @@ async function drawNote(doc: PDFDocument, n: PdfNote, font: PDFFont, bold: PDFFo
 
   w.gap(14);
   w.need(40);
-  w.text("Recording", { size: 9, bold: true, color: MUTED, lead: 12 });
-  w.text(n.youtubeUrl, { size: 9, color: OCEAN, lead: 12 });
-  w.text("Written from the class recording. If something looks off, check it against the video.", { size: 8.5, color: MUTED, lead: 12 });
+  if (n.youtubeUrl) {
+    w.text("Recording", { size: 9, bold: true, color: MUTED, lead: 12 });
+    w.text(n.youtubeUrl, { size: 9, color: OCEAN, lead: 12 });
+    w.text("Written from the class recording. If something looks off, check it against the video.", { size: 8.5, color: MUTED, lead: 12 });
+  } else {
+    w.text("Source", { size: 9, bold: true, color: MUTED, lead: 12 });
+    w.text("Written from notes taken in class; the recording was not on Nexus yet.", { size: 8.5, color: MUTED, lead: 12 });
+  }
 
   // page numbers (now that the count is known)
   const pages = doc.getPages().slice(-w.pageNo);
